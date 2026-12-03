@@ -1,0 +1,4 @@
+secrets/*
+!secrets/.gitkeep
+__pycache__/
+out/

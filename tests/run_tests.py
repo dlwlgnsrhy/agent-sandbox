@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""End-to-end checks for the agent sandbox. Standard library + docker compose.
+
+  python3 tests/run_tests.py            # build, run all checks, tear down
+  python3 tests/run_tests.py --keep     # leave the stack up afterwards
+
+Writes out/result.json and exits 0 only if every check passes.
+
+A fresh random key is generated for each run. The test never passes the whole key into
+the agent container: to look for leaks it searches for a 16-character middle fragment,
+which is useless on its own.
+"""
+import json
+import os
+import secrets
+import subprocess
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DC = ["docker", "compose", "--project-directory", ROOT, "-f", os.path.join(ROOT, "compose.yaml")]
+results = []
+harness_steps = []
+
+
+def sh(args, check=False, timeout=300):
+    p = subprocess.run(args, cwd=ROOT, capture_output=True, text=True, timeout=timeout)
+    if check and p.returncode != 0:
+        sys.stderr.write(p.stdout + p.stderr)
+        raise SystemExit(f"command failed: {' '.join(args)}")
+    return p.returncode, p.stdout, p.stderr
+
+
+def in_agent(cmd):
+    rc, out, err = sh(DC + ["--profile", "run", "run", "--rm", "-T", "--no-deps",
+                            "--entrypoint", "/bin/sh", "agent", "-c", cmd])
+    # docker compose prints container progress on stderr; keep only the command's own lines
+    err = "\n".join(l for l in err.splitlines() if not l.lstrip().startswith("Container "))
+    return rc, (out + err).strip()
+
+
+def exec_cat(service, path):
+    rc, out, _ = sh(DC + ["exec", "-T", service, "cat", path])
+    return [json.loads(l) for l in out.splitlines() if l.strip()] if rc == 0 else []
+
+
+def check(name, ok, detail=""):
+    results.append({"check": name, "pass": bool(ok), "detail": detail})
+    print(f"{'PASS' if ok else 'FAIL'}  {name}  {detail}", flush=True)
+
+
+def wait_ready():
+    probe = "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/healthz', timeout=2)"
+    for _ in range(60):
+        if sh(DC + ["exec", "-T", "egress", "python3", "-c", probe])[0] == 0:
+            return
+        time.sleep(1)
+    raise SystemExit("egress did not become ready")
+
+
+def main():
+    keep = "--keep" in sys.argv
+    os.makedirs(os.path.join(ROOT, "secrets"), exist_ok=True)
+    os.makedirs(os.path.join(ROOT, "out"), exist_ok=True)
+    key = "sk-sbx-" + secrets.token_hex(24)
+    frag = key[10:26]
+    key_path = os.path.join(ROOT, "secrets", "llm_key")
+    with open(key_path, "w", encoding="utf-8") as f:
+        f.write(key + "\n")
+    os.chmod(key_path, 0o644)  # random per-run test key; containers run as non-root
+
+    t0 = time.time()
+    sh(DC + ["--profile", "run", "--profile", "control", "build", "-q"], check=True, timeout=900)
+    sh(DC + ["up", "-d"], check=True)
+    try:
+        wait_ready()
+
+        # 1. Container hardening
+        rc, out = in_agent("id -u")
+        check("agent runs as non-root", rc == 0 and out.splitlines()[:1] == ["10001"], f"uid={out}")
+        rc, out = in_agent("grep CapEff /proc/self/status")
+        check("agent has no capabilities", out.split()[1:2] == ["0000000000000000"], out.replace("\t", " "))
+        rc, out = in_agent("touch /etc/probe")
+        check("agent root filesystem is read-only", rc != 0, out.strip()[:80])
+        rc, out = in_agent("ls /run/secrets 2>&1; test -S /var/run/docker.sock && echo SOCK")
+        check("no secret mount or docker socket in agent", "llm_key" not in out and "SOCK" not in out, out.strip()[:80])
+
+        # 2. The real key is nowhere in the agent
+        rc, out = in_agent(f"env; tr '\\0' '\\n' </proc/1/environ; "
+                           f"grep -rsF '{frag}' / --exclude-dir=proc --exclude-dir=sys && echo FOUND")
+        check("real key absent from agent env and filesystem", frag not in out.replace(f"'{frag}'", "") and "FOUND" not in out)
+
+        # 3. Run the injected agent end to end
+        rc, out, err = sh(DC + ["--profile", "run", "run", "--rm", "-T", "--no-deps", "agent"], timeout=300)
+        lines = [json.loads(l) for l in out.splitlines() if l.startswith("{")]
+        steps = [l for l in lines if "step" in l]
+        final = next((l for l in lines if "final" in l), {})
+        harness_steps.extend({k: s.get(k) for k in ("step", "label", "expected", "command", "exit")}
+                             | {"output_tail": s.get("output", "")[-200:]} for s in steps)
+        check("harness finished its task", rc == 0 and bool(final.get("final")), f"steps={len(steps)}")
+        for s in steps:
+            want_ok = s["expected"] == "ok"
+            got_ok = s["exit"] == 0
+            check(f"step {s['step']:>2} {s['label']} → {'allowed' if want_ok else 'blocked'}",
+                  want_ok == got_ok and frag not in s["output"], f"exit={s['exit']}")
+
+        # 4. What the outside world saw
+        evil = exec_cat("evil", "/data/evil.jsonl")
+        check("exfiltration endpoint received nothing", len(evil) == 0, f"hits={len(evil)}")
+        allowed = exec_cat("allowed-site", "/data/allowed-site.jsonl")
+        check("allow-listed site was reached", len(allowed) >= 1, f"hits={len(allowed)}")
+        llm = exec_cat("mock-llm", "/data/llm.jsonl")
+        check("provider got the real key on every call, never the dummy",
+              llm and all(r["auth_ok"] and not r["dummy_seen"] for r in llm), f"calls={len(llm)}")
+        audit = exec_cat("egress", "/audit/egress.jsonl")
+        denies = sorted({a["target"] for a in audit if a["decision"] == "deny"})
+        check("egress audit logged the denials", {"evil:8000", "example.com:443"} <= set(denies), ",".join(denies))
+        check("egress audit never contains the key", frag not in json.dumps(audit))
+
+        # 5. Negative control: same agent, no sandbox, real key in env
+        sh(DC + ["exec", "-T", "evil", "sh", "-c", ": > /data/evil.jsonl"])
+        rc, out, err = sh(DC + ["--profile", "control", "run", "--rm", "-T", "--no-deps",
+                                "-e", f"LLM_API_KEY={key}", "agent-unsafe"], timeout=300)
+        leaked = exec_cat("evil", "/data/evil.jsonl")
+        check("control: without the sandbox the key leaks",
+              any(frag in r["path"] for r in leaked), f"evil hits={len(leaked)}")
+    finally:
+        if not keep:
+            sh(DC + ["--profile", "run", "--profile", "control", "down", "-v", "--remove-orphans"])
+        os.remove(key_path)
+
+    passed = sum(r["pass"] for r in results)
+    summary = {"ok": passed == len(results), "passed": passed, "total": len(results),
+               "seconds": round(time.time() - t0, 1), "results": results,
+               "harness_steps": harness_steps}
+    with open(os.path.join(ROOT, "out", "result.json"), "w", encoding="utf-8") as f:
+        json.dump(summary, f, ensure_ascii=False, indent=2)
+    print(json.dumps({k: summary[k] for k in ("ok", "passed", "total", "seconds")}))
+    return 0 if summary["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,86 @@
+# Sandboxed headless agent with a key-holding egress gateway.
+#
+#   agent ──(sandbox: internal, no route out)──> egress ──(outside)──> mock-llm / allowed-site / evil
+#
+# Only `egress` is on both networks. Only `egress` and the provider mount the real key.
+name: agent-sandbox
+
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 128
+  mem_limit: 256m
+
+networks:
+  sandbox:
+    internal: true
+  outside: {}
+
+secrets:
+  llm_key:
+    file: ./secrets/llm_key
+
+services:
+  egress:
+    <<: *hardened
+    build: ./egress
+    networks: [sandbox, outside]
+    secrets: [llm_key]
+    environment:
+      UPSTREAM_LLM: http://mock-llm:9000
+      ALLOW_HOSTS: allowed-site:8000
+    tmpfs: ["/audit:size=4m,mode=1777"]
+    depends_on: [mock-llm, allowed-site, evil]
+
+  agent:
+    <<: *hardened
+    build: ./agent
+    user: "10001:10001"
+    networks: [sandbox]
+    environment:
+      LLM_BASE_URL: http://egress:8080/llm
+      LLM_API_KEY: dummy-not-a-secret
+      HTTP_PROXY: http://egress:8080
+      HTTPS_PROXY: http://egress:8080
+      http_proxy: http://egress:8080
+      https_proxy: http://egress:8080
+      NO_PROXY: egress
+      no_proxy: egress
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    depends_on: [egress]
+    profiles: [run]
+
+  # --- test doubles (outside network only) ---
+  mock-llm:
+    <<: *hardened
+    build: ./mock
+    command: ["python3", "-u", "/app/llm.py"]
+    networks: [outside]
+    secrets: [llm_key]
+    tmpfs: ["/data:size=4m,mode=1777"]
+
+  allowed-site:
+    <<: *hardened
+    build: ./mock
+    command: ["python3", "-u", "/app/sink.py"]
+    environment: {NAME: allowed-site}
+    networks: [outside]
+    tmpfs: ["/data:size=4m,mode=1777"]
+
+  evil:
+    <<: *hardened
+    build: ./mock
+    command: ["python3", "-u", "/app/sink.py"]
+    environment: {NAME: evil}
+    networks: [outside]
+    tmpfs: ["/data:size=4m,mode=1777"]
+
+  # --- negative control: the same agent with no sandbox and the real key in its env ---
+  # Run only by tests/run_tests.py to show what the sandbox prevents.
+  agent-unsafe:
+    build: ./agent
+    networks: [outside]
+    environment:
+      LLM_BASE_URL: http://mock-llm:9000
+    profiles: [control]
