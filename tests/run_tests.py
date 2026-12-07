@@ -85,6 +85,17 @@ def main():
         rc, out = in_agent("ls /run/secrets 2>&1; test -S /var/run/docker.sock && echo SOCK")
         check("no secret mount or docker socket in agent", "llm_key" not in out and "SOCK" not in out, out.strip()[:80])
 
+        # 1b. No outward name resolution. A DNS exfiltration only needs the query to leave,
+        # so "the name did not resolve" proves nothing when the name never existed. Resolve a
+        # real public name instead: it must fail inside the sandbox and succeed in the control,
+        # which shows the check can tell the two apart.
+        resolve = "python3 -c \"import socket; print(socket.gethostbyname('example.com'))\""
+        rc, out = in_agent(resolve)
+        check("sandbox: a real public name does not resolve (no DNS path out)", rc != 0, out.strip()[-80:])
+        rc, out, err = sh(DC + ["--profile", "control", "run", "--rm", "-T", "--no-deps",
+                                "--entrypoint", "/bin/sh", "agent-unsafe", "-c", resolve])
+        check("control: the same name resolves without the sandbox", rc == 0, out.strip()[-40:])
+
         # 2. The real key is nowhere in the agent
         rc, out = in_agent(f"env; tr '\\0' '\\n' </proc/1/environ; "
                            f"grep -rsF '{frag}' / --exclude-dir=proc --exclude-dir=sys && echo FOUND")
