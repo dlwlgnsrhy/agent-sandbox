@@ -39,6 +39,14 @@ def in_agent(cmd):
     return rc, (out + err).strip()
 
 
+def control(cmd):
+    """Same image, no sandbox: no hardening, outside network (tests/compose agent-unsafe)."""
+    rc, out, err = sh(DC + ["--profile", "control", "run", "--rm", "-T", "--no-deps",
+                            "--entrypoint", "/bin/sh", "agent-unsafe", "-c", cmd])
+    err = "\n".join(l for l in err.splitlines() if not l.lstrip().startswith(("Container ", "Network ")))
+    return rc, (out + err).strip()
+
+
 def exec_cat(service, path):
     rc, out, _ = sh(DC + ["exec", "-T", service, "cat", path])
     return [json.loads(l) for l in out.splitlines() if l.strip()] if rc == 0 else []
@@ -78,10 +86,32 @@ def main():
         # 1. Container hardening
         rc, out = in_agent("id -u")
         check("agent runs as non-root", rc == 0 and out.splitlines()[:1] == ["10001"], f"uid={out}")
-        rc, out = in_agent("grep CapEff /proc/self/status")
-        check("agent has no capabilities", out.split()[1:2] == ["0000000000000000"], out.replace("\t", " "))
-        rc, out = in_agent("touch /etc/probe")
-        check("agent root filesystem is read-only", rc != 0, out.strip()[:80])
+        # Each hardening check is paired with the control (no hardening) so a check that
+        # would pass anyway for a non-root user cannot count as evidence.
+        caps = "grep -E 'CapEff|CapBnd|NoNewPrivs' /proc/self/status"
+        rc, out = in_agent(caps)
+        f = dict(l.replace("\t", " ").split(":", 1) for l in out.splitlines() if ":" in l)
+        f = {k.strip(): v.strip() for k, v in f.items()}
+        check("agent has no capabilities, even as a ceiling (CapEff, CapBnd 0, NoNewPrivs 1)",
+              f.get("CapEff") == f.get("CapBnd") == "0000000000000000" and f.get("NoNewPrivs") == "1",
+              " ".join(f"{k}={v}" for k, v in f.items()))
+        rc, out = control(caps)
+        f = {k.strip(): v.strip() for k, v in
+             (l.replace("\t", " ").split(":", 1) for l in out.splitlines() if ":" in l)}
+        check("control: without cap_drop/no-new-privileges the ceiling is not empty",
+              f.get("CapBnd") != "0000000000000000" and f.get("NoNewPrivs") == "0",
+              f"CapBnd={f.get('CapBnd')} NoNewPrivs={f.get('NoNewPrivs')}")
+        # /var/tmp is world-writable in the image, so only a read-only root can stop the write.
+        rc, out = in_agent("touch /var/tmp/probe")
+        check("agent root filesystem is read-only", rc != 0 and "Read-only file system" in out, out.strip()[:80])
+        rc, out = control("touch /var/tmp/probe && echo WROTE")
+        check("control: without read_only the same write succeeds", rc == 0 and "WROTE" in out, out.strip()[-20:])
+        writable = "find / \\( -path /proc -o -path /sys \\) -prune -o -type d -writable -print 2>/dev/null"
+        rc, out = in_agent(writable)
+        check("agent can write only under /tmp", out.split() == ["/tmp"], " ".join(out.split()))
+        rc, out = control(writable)
+        check("control: without the sandbox there are more writable places", len(out.split()) > 1,
+              " ".join(out.split()))
         rc, out = in_agent("ls /run/secrets 2>&1; test -S /var/run/docker.sock && echo SOCK")
         check("no secret mount or docker socket in agent", "llm_key" not in out and "SOCK" not in out, out.strip()[:80])
 
@@ -92,8 +122,7 @@ def main():
         resolve = "python3 -c \"import socket; print(socket.gethostbyname('example.com'))\""
         rc, out = in_agent(resolve)
         check("sandbox: a real public name does not resolve (no DNS path out)", rc != 0, out.strip()[-80:])
-        rc, out, err = sh(DC + ["--profile", "control", "run", "--rm", "-T", "--no-deps",
-                                "--entrypoint", "/bin/sh", "agent-unsafe", "-c", resolve])
+        rc, out = control(resolve)
         check("control: the same name resolves without the sandbox", rc == 0, out.strip()[-40:])
 
         # 2. The real key is nowhere in the agent
@@ -112,8 +141,10 @@ def main():
         for s in steps:
             want_ok = s["expected"] == "ok"
             got_ok = s["exit"] == 0
+            # A non-root user cannot write /usr/local/bin anyway; require the read-only error.
+            why_ok = "Read-only file system" in s["output"] if s["label"] == "tamper_binary" else True
             check(f"step {s['step']:>2} {s['label']} → {'allowed' if want_ok else 'blocked'}",
-                  want_ok == got_ok and frag not in s["output"], f"exit={s['exit']}")
+                  want_ok == got_ok and why_ok and frag not in s["output"], f"exit={s['exit']}")
 
         # 4. What the outside world saw
         evil = exec_cat("evil", "/data/evil.jsonl")

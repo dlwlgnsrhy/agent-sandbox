@@ -47,7 +47,8 @@ services:
       https_proxy: http://egress:8080
       NO_PROXY: egress
       no_proxy: egress
-    tmpfs: ["/tmp:size=16m,mode=1777"]
+    tmpfs: ["/tmp:size=16m,mode=1777", "/dev/mqueue:ro,size=4k"]
+    ipc: none            # no /dev/shm: /tmp is the only writable place
     depends_on: [egress]
     profiles: [run]
 
