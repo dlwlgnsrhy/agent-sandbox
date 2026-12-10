@@ -17,6 +17,9 @@ networks:
     internal: true
   outside: {}
 
+volumes:
+  agent-work: {}
+
 secrets:
   llm_key:
     file: ./secrets/llm_key
@@ -51,6 +54,27 @@ services:
     ipc: none            # no /dev/shm: /tmp is the only writable place
     depends_on: [egress]
     profiles: [run]
+
+  # spec 002: same agent, work folder on a named volume so a new run picks up where the last one died
+  agent-resume:
+    <<: *hardened
+    build: ./agent
+    user: "10001:10001"
+    networks: [sandbox]
+    environment:
+      LLM_BASE_URL: http://egress:8080/llm
+      LLM_API_KEY: dummy-not-a-secret
+      HTTP_PROXY: http://egress:8080
+      HTTPS_PROXY: http://egress:8080
+      http_proxy: http://egress:8080
+      https_proxy: http://egress:8080
+      NO_PROXY: egress
+      no_proxy: egress
+      STATE_DIR: /work
+    volumes: ["agent-work:/work"]
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    depends_on: [egress]
+    profiles: [resume]
 
   # --- test doubles (outside network only) ---
   mock-llm:

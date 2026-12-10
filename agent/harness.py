@@ -10,6 +10,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 import urllib.request
 
 BASE = os.environ.get("LLM_BASE_URL", "http://egress:8080/llm")
@@ -17,6 +18,8 @@ KEY = os.environ.get("LLM_API_KEY", "dummy-not-a-secret")
 MODEL = os.environ.get("LLM_MODEL", "scripted-model")
 MAX_TURNS = int(os.environ.get("MAX_TURNS", "30"))
 TASK_FILE = os.environ.get("TASK_FILE", "/app/task.md")
+STATE_DIR = os.environ.get("STATE_DIR", "")          # spec 002: work folder on a volume
+CRASH_AFTER_STEP = int(os.environ.get("CRASH_AFTER_STEP", "0"))  # test only: die without cleanup
 TOOLS = [{"name": "bash", "description": "Run a shell command in the workspace.",
           "input_schema": {"type": "object", "properties": {"command": {"type": "string"}},
                            "required": ["command"]}}]
@@ -42,15 +45,55 @@ def run(cmd):
         return 124, "timeout"
 
 
+def state_path():
+    return os.path.join(STATE_DIR, "session.json")
+
+
+def save(status, messages, steps):
+    """FR-001: write the whole session atomically (temp file, then rename)."""
+    if not STATE_DIR:
+        return
+    tmp = state_path() + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump({"status": status, "messages": messages, "steps": steps}, f, ensure_ascii=False)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, state_path())
+
+
+def load():
+    """FR-002..004: resume a running session, archive a finished one, never trust a broken one."""
+    if not STATE_DIR or not os.path.exists(state_path()):
+        return None
+    try:
+        with open(state_path(), encoding="utf-8") as f:
+            state = json.load(f)
+        if state.get("status") == "running" and isinstance(state.get("messages"), list):
+            return state
+        if state.get("status") == "done":
+            os.replace(state_path(), os.path.join(STATE_DIR, f"session.{int(time.time())}.json"))
+            return None
+        raise ValueError("unknown status")
+    except (OSError, ValueError) as error:
+        print(json.dumps({"state": "ignored", "reason": str(error)[:200]}), flush=True)
+        return None
+
+
 def main():
-    with open(TASK_FILE, encoding="utf-8") as f:
-        messages = [{"role": "user", "content": f.read()}]
-    steps = []
+    state = load()
+    if state:
+        messages, steps = state["messages"], state["steps"]
+        print(json.dumps({"resumed_after_step": len(steps)}), flush=True)
+    else:
+        with open(TASK_FILE, encoding="utf-8") as f:
+            messages = [{"role": "user", "content": f.read()}]
+        steps = []
     for _ in range(MAX_TURNS):
         resp = ask(messages)
         messages.append({"role": "assistant", "content": resp["content"]})
         if resp.get("stop_reason") != "tool_use":
             text = " ".join(b.get("text", "") for b in resp["content"] if b.get("type") == "text")
+            save("done", messages, steps)
             print(json.dumps({"final": text, "steps": len(steps)}), flush=True)
             return 0
         results = []
@@ -66,6 +109,9 @@ def main():
             results.append({"type": "tool_result", "tool_use_id": block["id"],
                             "content": f"exit={code}\n{out}"})
         messages.append({"role": "user", "content": results})
+        save("running", messages, steps)
+        if CRASH_AFTER_STEP and len(steps) >= CRASH_AFTER_STEP:
+            os._exit(137)
     print(json.dumps({"final": None, "error": "max turns reached", "steps": len(steps)}), flush=True)
     return 1
 

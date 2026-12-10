@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Unit check (syntax)
-        run: python3 -m py_compile egress/proxy.py agent/harness.py mock/llm.py mock/sink.py tests/run_tests.py
+        run: python3 -m py_compile egress/proxy.py agent/harness.py mock/llm.py mock/sink.py tests/run_tests.py tests/run_resume_test.py
       - name: End-to-end sandbox checks
         run: |
           set +e
@@ -28,8 +28,18 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           exit $rc
+      - name: Resume from the work-folder volume (spec 002)
+        run: |
+          set +e
+          python3 tests/run_resume_test.py > resume.log 2>&1
+          rc=$?
+          cat resume.log
+          { echo '## Resume checks'; echo '```'; grep -E '^(PASS|FAIL)' resume.log; tail -1 resume.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: result
-          path: out/result.json
+          path: |
+            out/result.json
+            out/resume-result.json
