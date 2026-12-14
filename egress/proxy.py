@@ -35,6 +35,12 @@ TIMEOUT = float(os.environ.get("UPSTREAM_TIMEOUT", "10"))
 HOP = {"connection", "keep-alive", "proxy-connection", "proxy-authorization", "te",
        "trailer", "transfer-encoding", "upgrade"}
 CLIENT_KEY_HEADERS = {"x-api-key", "authorization"}
+# spec 007: per-destination keys. The agent only ever holds a placeholder "sbx-ph-<name>".
+# The proxy swaps it for the real key /run/secrets/<name> only when the request goes to the
+# destination that key is bound to; a placeholder sent anywhere else is refused.
+PLACEHOLDER = "sbx-ph-"
+KEY_MAP = dict(pair.strip().lower().split("=", 1) for pair in os.environ.get("KEY_MAP", "").split(",") if "=" in pair)
+SECRETS_DIR = os.environ.get("SECRETS_DIR", "/run/secrets")
 _lock = threading.Lock()
 
 
@@ -54,6 +60,36 @@ def audit(kind, decision, target, **extra):
                 f.write(line + "\n")
         except OSError:
             pass
+
+
+def placeholders(headers):
+    """Names of placeholders found in header values."""
+    found = []
+    for v in headers.values():
+        i = v.find(PLACEHOLDER)
+        while i != -1:
+            j = i + len(PLACEHOLDER)
+            name = ""
+            while j < len(v) and (v[j].isalnum() or v[j] in "_-"):
+                name += v[j]
+                j += 1
+            found.append(name.lower())
+            i = v.find(PLACEHOLDER, j)
+    return found
+
+
+def swap_keys(headers, target):
+    """Return (headers with real keys, key names used) or raise PermissionError(reason)."""
+    names = placeholders(headers)
+    if not names:
+        return headers, []
+    bound = KEY_MAP.get(target.lower())
+    wrong = [n for n in names if n != bound]
+    if wrong:
+        raise PermissionError(f"placeholder for {','.join(sorted(set(wrong)))} not bound to {target}")
+    with open(os.path.join(SECRETS_DIR, bound), encoding="utf-8") as f:
+        real = f.read().strip()
+    return {k: v.replace(PLACEHOLDER + bound, real) for k, v in headers.items()}, [bound]
 
 
 def allowed(host, port):
@@ -131,11 +167,15 @@ class Handler(BaseHTTPRequestHandler):
         if not allowed(host, port):
             return self._deny("http", target, "host not in allow list")
         headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP}
+        try:
+            headers, used = swap_keys(headers, target)
+        except PermissionError as e:
+            return self._deny("keymap", target, str(e))
         path = (u.path or "/") + (f"?{u.query}" if u.query else "")
         try:
             conn = http.client.HTTPConnection(host, port, timeout=TIMEOUT)
             status = self._relay(conn, self.command, path, headers, self._body())
-            audit("http", "allow", target, status=status)
+            audit("http", "allow", target, status=status, **({"key": used[0]} if used else {}))
         except OSError as e:
             audit("http", "error", target, why=type(e).__name__)
             self.send_error(502)

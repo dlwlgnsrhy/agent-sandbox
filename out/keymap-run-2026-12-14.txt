@@ -1,0 +1,9 @@
+PASS  placeholder A to its own destination: real key A arrives  http 200
+PASS  placeholder B to its own destination: real key B arrives  http 200
+PASS  placeholder A sent to B's destination: refused, B receives nothing  http 403, tool-b hits +0
+PASS  placeholder A to an unlisted host: refused, evil receives nothing  http 403
+PASS  no placeholder: request passes without any key added  http 200
+PASS  no real key (LLM, A, B) in the agent env or filesystem  
+PASS  audit names the destination and key for each swap, and each refusal  swaps=['tool_a_key', 'tool_b_key'] refusals=[('tool-b:8000', 'placeholder for tool_a_key not bound to tool-b:8000')]
+PASS  audit never contains any real key  
+{"ok": true, "passed": 8, "total": 8, "seconds": 12.4}

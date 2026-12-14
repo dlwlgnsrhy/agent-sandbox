@@ -1,0 +1,25 @@
+# spec 007 overlay: per-destination keys. Used only by tests/run_keymap_test.py:
+#   docker compose -f compose.yaml -f compose.keymap.yaml ...
+secrets:
+  tool_a_key:
+    file: ./secrets/tool_a_key
+  tool_b_key:
+    file: ./secrets/tool_b_key
+
+services:
+  egress:
+    secrets: [llm_key, tool_a_key, tool_b_key]
+    environment:
+      ALLOW_HOSTS: allowed-site:8000,tool-b:8000
+      KEY_MAP: allowed-site:8000=tool_a_key,tool-b:8000=tool_b_key
+    depends_on: [mock-llm, allowed-site, evil, tool-b]
+
+  tool-b:
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    build: ./mock
+    command: ["python3", "-u", "/app/sink.py"]
+    environment: {NAME: tool-b}
+    networks: [outside]
+    tmpfs: ["/data:size=4m,mode=1777"]
