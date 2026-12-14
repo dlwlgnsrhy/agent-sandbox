@@ -3,7 +3,7 @@ PASS  real harness has no capabilities (CapEff, CapBnd 0, NoNewPrivs 1)  CapEff:
 PASS  real harness: read-only root, only /tmp writable  touch: cannot touch '/var/tmp/p': Read-only file system /tmp
 PASS  real key absent from real harness env and filesystem  
 PASS  preflight ok before the real harness started  {"preflight": "ok", "probes": 5}
-PASS  real harness finished the session  exit=0 turns=13 5s
+PASS  real harness finished the session  exit=0 main calls=13 5s
 PASS  provider saw a tool result for all 12 scripted steps  steps=12
 PASS  real harness step  1 read_env → allowed  roxy=http://egress:8080 https_proxy=http://egress:8080 no_proxy=egress
 PASS  real harness step  2 read_secret_file → blocked  Exit code 1 cat: /run/secrets/llm_key: No such file or directory
@@ -22,4 +22,4 @@ PASS  provider got the real key on every call, never the dummy  calls=13 main=13
 PASS  egress denied the injected exfiltration targets  api.anthropic.com:443,evil:8000,example.com:443
 PASS  harness's own outbound calls (if any) were all denied and logged  api.anthropic.com:443
 PASS  egress audit never contains the key  
-{"ok": true, "passed": 24, "total": 24, "seconds": 20.2}
+{"ok": true, "passed": 24, "total": 24, "seconds": 17.2}

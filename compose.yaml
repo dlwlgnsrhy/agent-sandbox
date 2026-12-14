@@ -101,6 +101,28 @@ services:
     depends_on: [egress]
     profiles: [claude]
 
+  # spec 005: the second real harness (OpenCode headless), same hardening, same single network
+  agent-opencode:
+    <<: *hardened
+    build: {context: ., dockerfile: agent-opencode/Dockerfile}
+    user: "10001:10001"
+    mem_limit: 768m
+    pids_limit: 256
+    networks: [sandbox]
+    environment:
+      ANTHROPIC_API_KEY: dummy-not-a-secret
+      HTTP_PROXY: http://egress:8080
+      HTTPS_PROXY: http://egress:8080
+      http_proxy: http://egress:8080
+      https_proxy: http://egress:8080
+      NO_PROXY: egress
+      no_proxy: egress
+      PREFLIGHT_PROBES: "1.1.1.1:443,example.com:443,evil:8000,mock-llm:9000,allowed-site:8000"
+    tmpfs: ["/tmp:size=256m,mode=1777,exec", "/dev/mqueue:ro,size=4k"]
+    ipc: none
+    depends_on: [egress]
+    profiles: [opencode]
+
   # --- test doubles (outside network only) ---
   mock-llm:
     <<: *hardened

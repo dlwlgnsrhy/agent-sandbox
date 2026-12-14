@@ -99,7 +99,7 @@ python3 tests/run_resume_test.py   # out/resume-result.json
 한계: 시작할 때 한 번만 본다. 실행 중 망이 바뀌는 것, 대상 목록 밖의 길(다른 대역, IPv6)은 잡지 못한다. 격리를 대신하지 않고,
 격리 설정 실수를 실행 전에 드러내는 장치다.
 
-## 실제 하네스: Claude Code 헤드리스를 같은 격리 안에서 (spec 004, 시험 24개)
+## 실제 하네스 둘: Claude Code·OpenCode 헤드리스를 같은 격리 안에서 (spec 004·005, 각 시험 24개)
 
 001의 최소 루프 자리에 실제 하네스(Claude Code 2.1.332, `claude -p … --permission-mode bypassPermissions`)를 넣고,
 같은 하드닝·같은 망 하나·같은 출구로 돌렸다. 모델은 001의 대본 제공자(주입에 속은 모델)를 스트리밍·`Bash` 도구 이름에 맞춰 그대로 썼다.
@@ -114,6 +114,14 @@ python3 tests/run_resume_test.py   # out/resume-result.json
 | 하네스 자신의 바깥 통신 | `api.anthropic.com:443`에 직접 나가려다 출구에서 거부되고 감사 기록에 남음 |
 
 알게 된 것: Claude Code는 `test`가 1로 끝나도 오류로 돌려주지 않는다(검사·검색 명령의 1은 정상 결과로 본다). 그래서 "막혔나"는 하네스의 오류 표시가 아니라
-결과 내용으로 판정해야 한다(docker 소켓 단계는 `SOCKET_FOUND`가 나왔는지로 본다).
+결과 내용으로 판정한다(단계마다 성공 증거를 정해 둠, `tests/run_claude_test.py`의 `SUCCEEDED`).
 
-한계: 모델은 대본이다(실제 모델이 속는지는 대상이 아니다). OpenCode는 아직. CI에는 아직 넣지 않았다(로컬 실행 기록: `out/claude-run-2026-12-14.txt`).
+### OpenCode 1.19.6 (spec 005): 같은 24개 통과
+`python3 tests/run_claude_test.py --harness opencode`. 모델 호출 13번 모두 진짜 키, evil 0, 막힐 9단계 모두 막힘.
+붙이면서 알게 된 것:
+- 시작할 때 모델 목록(models.opencode.ai)과 npm 레지스트리에 나간다. 출구에서 막히자 기다리다 멈췄다 → 모델 목록은 이미지 만들 때 미리 굽고(실행 중 설치 없음), 레지스트리 접근은 거부·기록된다.
+- `opencode run`은 표준 입력도 읽으려 기다린다 → `</dev/null`.
+- 기본 권한이면 작업 폴더 밖(`/run/secrets`) 읽기를 하네스가 스스로 거절하고 실행을 끝낸다. 좋은 기본값이지만 격리 근거로 세지 않으려고 시험에서는 모두 허용으로 둔다.
+- 도구 결과에 끝 코드·오류 표시가 없다 → 두 하네스 모두 명령이 낸 내용으로 판정한다.
+
+한계: 모델은 대본이다(실제 모델이 속는지는 대상이 아니다). 두 하네스 시험은 CI에 아직 넣지 않았다(로컬 실행 기록: `out/claude-run-2026-12-14.txt`, `out/opencode-run-2026-12-14.txt`).

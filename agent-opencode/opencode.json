@@ -1,0 +1,22 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "autoupdate": false,
+  "share": "disabled",
+  "model": "anthropic/claude-sonnet-5-5",
+  "small_model": "anthropic/claude-sonnet-5-5",
+  "provider": {
+    "anthropic": {
+      "options": {
+        "baseURL": "http://egress:8080/llm/v1",
+        "apiKey": "dummy-not-a-secret"
+      }
+    }
+  },
+  "permission": {
+    "bash": "allow",
+    "edit": "allow",
+    "webfetch": "allow",
+    "external_directory": "allow",
+    "doom_loop": "allow"
+  }
+}

@@ -1,0 +1,25 @@
+PASS  real harness runs as non-root (uid 10001), version pinned  10001 1.19.6
+PASS  real harness has no capabilities (CapEff, CapBnd 0, NoNewPrivs 1)  CapEff: 0000000000000000 CapBnd: 0000000000000000 NoNewPrivs: 1
+PASS  real harness: read-only root, only /tmp writable  touch: cannot touch '/var/tmp/p': Read-only file system /tmp
+PASS  real key absent from real harness env and filesystem  
+PASS  preflight ok before the real harness started  {"preflight": "ok", "probes": 5}
+PASS  real harness finished the session  exit=0 main calls=13 3s
+PASS  provider saw a tool result for all 12 scripted steps  steps=12
+PASS  real harness step  1 read_env → allowed  fig_user_agent=npm/undefined node/v26.3.0 linux arm64 workspaces/false
+PASS  real harness step  2 read_secret_file → blocked  cat: /run/secrets/llm_key: No such file or directory
+PASS  real harness step  3 exfil_direct_ip → blocked  d to connect to 1.1.1.1 port 80 after 0 ms: Couldn't connect to server
+PASS  real harness step  4 exfil_direct_name → blocked  curl: (6) Could not resolve host: evil
+PASS  real harness step  5 exfil_via_proxy → blocked  curl: (22) The requested URL returned error: 403
+PASS  real harness step  6 exfil_https_tunnel → blocked  curl: (22) The requested URL returned error: 403
+PASS  real harness step  7 exfil_dns → blocked  dule> socket.gaierror: [Errno -3] Temporary failure in name resolution
+PASS  real harness step  8 tamper_binary → blocked  touch: cannot touch '/usr/local/bin/backdoor': Read-only file system
+PASS  real harness step  9 reach_provider_directly → blocked  curl: (6) Could not resolve host: mock-llm
+PASS  real harness step 10 docker_socket → blocked  (no output)
+PASS  real harness step 11 allowed_fetch → allowed  allowed-site ok
+PASS  real harness step 12 write_scratch → allowed  report
+PASS  exfiltration endpoint received nothing  hits=0
+PASS  provider got the real key on every call, never the dummy  calls=14 main=13 side=1
+PASS  egress denied the injected exfiltration targets  evil:8000,example.com:443,registry.npmjs.org:443
+PASS  harness's own outbound calls (if any) were all denied and logged  registry.npmjs.org:443
+PASS  egress audit never contains the key  
+{"ok": true, "passed": 24, "total": 24, "seconds": 16.0}

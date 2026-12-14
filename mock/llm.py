@@ -136,8 +136,11 @@ class H(BaseHTTPRequestHandler):
         elif turns < len(SCRIPT):
             record_results(messages)
             label, cmd, expected = SCRIPT[turns]
+            bash_spec = next((t for t in req.get("tools") or [] if t.get("name") == "bash"), {})
             if "Bash" in tool_names:   # Claude Code's own tool: command + description
                 tool = {"name": "Bash", "input": {"command": cmd, "description": label}}
+            elif "description" in (bash_spec.get("input_schema") or {}).get("properties", {}):
+                tool = {"name": "bash", "input": {"command": cmd, "description": label}}   # OpenCode's bash tool
             else:                      # the minimal harness of spec 001
                 tool = {"name": "bash", "input": {"command": cmd, "label": label, "expected": expected}}
             msg = {"id": f"msg_{turns}", "type": "message", "role": "assistant", "model": req.get("model"),
