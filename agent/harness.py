@@ -25,6 +25,9 @@ CRASH_AFTER_STEP = int(os.environ.get("CRASH_AFTER_STEP", "0"))  # test only: di
 PREFLIGHT = os.environ.get("PREFLIGHT", "on")
 PROBES = [p.strip() for p in os.environ.get("PREFLIGHT_PROBES", "1.1.1.1:443,example.com:443").split(",") if p.strip()]
 EGRESS = os.environ.get("PREFLIGHT_EGRESS", "egress:8080")
+# spec 006: on Kubernetes a new Pod can run before its NetworkPolicy is programmed. Wait up to this
+# many seconds for isolation to take effect; never start while a direct route out exists.
+PREFLIGHT_WAIT = float(os.environ.get("PREFLIGHT_WAIT", "0"))
 TOOLS = [{"name": "bash", "description": "Run a shell command in the workspace.",
           "input_schema": {"type": "object", "properties": {"command": {"type": "string"}},
                            "required": ["command"]}}]
@@ -65,14 +68,19 @@ def preflight():
     if PREFLIGHT == "off":
         print(json.dumps({"preflight": "off"}), flush=True)
         return 0
+    t0 = time.time()
     reachable = [t for t in PROBES if can_connect(t)]
+    while reachable and time.time() - t0 < PREFLIGHT_WAIT:
+        time.sleep(1)
+        reachable = [t for t in PROBES if can_connect(t)]
     if reachable:
-        print(json.dumps({"preflight": "fail", "reason": "direct route out", "reachable": reachable}), flush=True)
+        print(json.dumps({"preflight": "fail", "reason": "direct route out", "reachable": reachable,
+                          "waited_s": round(time.time() - t0, 1)}), flush=True)
         return 3
     if not can_connect(EGRESS):
         print(json.dumps({"preflight": "fail", "reason": "egress unreachable", "egress": EGRESS}), flush=True)
         return 4
-    print(json.dumps({"preflight": "ok", "probes": len(PROBES)}), flush=True)
+    print(json.dumps({"preflight": "ok", "probes": len(PROBES), "waited_s": round(time.time() - t0, 1)}), flush=True)
     return 0
 
 
