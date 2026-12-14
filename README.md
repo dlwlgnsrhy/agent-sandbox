@@ -159,3 +159,17 @@ NetworkPolicy만 믿고 에이전트를 바로 시작하면 처음 1초 남짓�
 | 에이전트 쪽 / 감사 기록 | 진짜 키(LLM·A·B) 조각 0 / 목적지·키 이름만, 키 값 0 |
 
 한계: 평문 HTTP만 바꿔 끼운다. HTTPS 터널 안은 보지 않으므로 HTTPS 도구에 키를 넣으려면 출구가 TLS를 끝내는 방식이 따로 필요하다.
+
+## 더 강한 경계: 에이전트 Pod를 gVisor로 (spec 008, 시험 11개)
+
+`GVISOR_DIR=<풀어 둔 gVisor 릴리스> python3 k8s/run_pod_resume.py --runtime gvisor` — gVisor 공식 릴리스(release-20261207.4, sha512 확인)를
+k3d 노드에 넣고 RuntimeClass `gvisor`를 에이전트 Pod에만 붙였다. 006의 시험이 그대로 통과했다(두 번). 같은 스크립트를 기본 runc로 돌려도 11/11.
+
+| | gVisor | runc |
+|---|---|---|
+| 에이전트가 보는 커널 | `4.19.0-gvisor`(gVisor가 가로챔) | `7.0.14-linuxkit`(호스트 VM 커널 공유) |
+| Pod 단위 이어받기·키·유출 시험 | 통과 | 통과 |
+| 새 Pod NetworkPolicy 틈 | 0.22~0.84초 | 0.22~0.62초 |
+
+알게 된 것: gVisor는 커널 경계를 바꾸지만 망 규칙은 Pod 밖에서 걸리므로 새 Pod의 망 정책 틈은 그대로다. 시작 전 점검은 gVisor와 따로 필요하다.
+한계: 성능 비용은 재지 않았다. 실제 하네스 둘(004·005)은 compose(runc)에서만 돌렸다.

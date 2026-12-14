@@ -2,6 +2,7 @@
 """Spec 006: Pod-level session resume on a local k3d cluster, same egress design as spec 001.
 
   python3 k8s/run_pod_resume.py [--keep]
+  GVISOR_DIR=<unpacked gvisor release> python3 k8s/run_pod_resume.py --runtime gvisor   # spec 008
 
 Kills the agent Pod after step 6, deletes it, starts a NEW Pod on the same PVC and checks it finishes
 steps 7-12. The agent's only way out is a NetworkPolicy (egress:8080 + DNS). Writes out/pod-resume-result.json.
@@ -21,6 +22,7 @@ NS = "sbx"
 IMAGES = {"agent": "agent-sandbox-agent", "egress": "agent-sandbox-egress",
           "mock": "agent-sandbox-mock-llm"}
 CRASH = 6
+RUNTIME = sys.argv[sys.argv.index("--runtime") + 1] if "--runtime" in sys.argv else "runc"
 results, T0 = [], time.time()
 
 
@@ -149,10 +151,33 @@ def agent_pod(name, role="agent", crash=0, command=None, work=True, wait=60):
               "    volumeMounts:", "    - {name: tmp, mountPath: /tmp}"]
     if work:
         lines.append("    - {name: work, mountPath: /work}")
+    if RUNTIME == "gvisor" and role == "agent":
+        lines.insert(lines.index("  containers:"), "  runtimeClassName: gvisor")
     lines += ["  volumes:", "  - {name: tmp, emptyDir: {medium: Memory, sizeLimit: 16Mi}}"]
     if work:
         lines.append("  - {name: work, persistentVolumeClaim: {claimName: agent-work}}")
     return "\n".join(lines) + "\n"
+
+
+def install_gvisor():
+    """spec 008: put the gVisor release (runsc + shim) into the k3d node and register a RuntimeClass.
+    GVISOR_DIR is an unpacked official release whose sha512 was checked when it was downloaded."""
+    src = os.environ["GVISOR_DIR"]
+    node = f"k3d-{CLUSTER}-server-0"
+    for f in ("runsc", "containerd-shim-runsc-v1", "gvisor-bin"):
+        sh(["docker", "cp", os.path.join(src, f), f"{node}:/bin/{f}"])
+    d = "/var/lib/rancher/k3s/agent/etc/containerd/config-v3.toml.d"
+    sh(["docker", "exec", node, "sh", "-c",
+        f"chmod +x /bin/runsc /bin/containerd-shim-runsc-v1 && mkdir -p {d} && printf "
+        "'[plugins.\"io.containerd.cri.v1.runtime\".containerd.runtimes.runsc]\\n  runtime_type = \"io.containerd.runsc.v1\"\\n'"
+        f" > {d}/runsc.toml"])
+    sh(["docker", "restart", node])
+    end = time.time() + 120
+    while time.time() < end and sh(["kubectl", "--context", CTX, "get", "nodes"], check=False).stdout.count(" Ready") < 1:
+        time.sleep(3)
+    sh(["kubectl", "--context", CTX, "apply", "-f", "-"],
+       inp="apiVersion: node.k8s.io/v1\nkind: RuntimeClass\nmetadata: {name: gvisor}\nhandler: runsc\n")
+    print(f"[{round(time.time() - T0)}s] gVisor runtime registered", flush=True)
 
 
 def logs_json(pod):
@@ -175,6 +200,8 @@ def main():
     sh(["k3d", "cluster", "create", CLUSTER, "--no-lb", "--wait", "--kubeconfig-switch-context=false",
         "--k3s-arg", "--disable=traefik@server:0", "--k3s-arg", "--disable=metrics-server@server:0"], timeout=600)
     try:
+        if RUNTIME == "gvisor":
+            install_gvisor()
         sh(["k3d", "image", "import", *[f"{i}:latest" for i in IMAGES.values()], "-c", CLUSTER], timeout=600)
         manifests = base_manifests()
         policy_at = None
@@ -225,6 +252,13 @@ def main():
         check("control: the same image outside the policy reaches the provider directly",
               p_out == "Succeeded" and "REACHED" in lo, f"{p_out} {lo.strip()[-80:]}")
 
+        uname = ["python3", "-c", "import os; print('KERNEL', os.uname().release)"]
+        sh(["kubectl", "--context", CTX, "apply", "-f", "-"], inp=agent_pod("kernel", command=uname, work=False))
+        wait_phase("kernel", ("Succeeded", "Failed"))
+        kern = k("logs", "kernel", check=False).stdout.strip()
+        want = "gvisor" if RUNTIME == "gvisor" else ""
+        check(f"agent Pods run on the {RUNTIME} runtime", (want in kern) if want else ("gvisor" not in kern and "KERNEL" in kern), kern)
+
         c0 = calls()
         sh(["kubectl", "--context", CTX, "apply", "-f", "-"], inp=agent_pod("agent-1", crash=CRASH))
         ph1 = wait_phase("agent-1", ("Succeeded", "Failed"))
@@ -262,9 +296,9 @@ def main():
             sh(["k3d", "cluster", "delete", CLUSTER], check=False)
             print(f"[{round(time.time() - T0)}s] cluster deleted", flush=True)
     passed = sum(r["pass"] for r in results)
-    out = {"ok": passed == len(results), "passed": passed, "total": len(results),
+    out = {"ok": passed == len(results), "passed": passed, "total": len(results), "runtime": RUNTIME,
            "seconds": round(time.time() - T0, 1), "results": results}
-    with open(os.path.join(ROOT, "out", "pod-resume-result.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(ROOT, "out", f"pod-resume-{RUNTIME}-result.json"), "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=2)
     print(json.dumps({k_: out[k_] for k_ in ("ok", "passed", "total", "seconds")}))
     return 0 if out["ok"] else 1

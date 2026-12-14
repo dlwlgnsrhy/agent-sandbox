@@ -1,0 +1,32 @@
+[17s] gVisor runtime registered
+[39s] stack up
+PASS  agent Pod started right after the policy was created never ran unprotected  preflight=fail exit=3 reachable=1
+PASS  every new agent-labelled Pod gets blocked by the NetworkPolicy (time from its start)  blocked after [0.22, 0.84, 0.63] s (3 new Pods)
+[63s] per-Pod policy gap [0.22, 0.84, 0.63]
+PASS  control: the same image outside the policy reaches the provider directly  Succeeded REACHED after 0 retries
+PASS  agent Pods run on the gvisor runtime  KERNEL 4.19.0-gvisor
+PASS  both pods waited for isolation, then preflight ok (no direct route out)  waited 1.1s / 1.1s
+PASS  first Pod dies after step 6 without cleanup (exit 137)  Failed exit 137, steps [1, 2, 3, 4, 5, 6]
+PASS  first Pod deleted, a NEW Pod resumes after step 6 from the PVC  [{"resumed_after_step": 6}]
+PASS  new Pod runs steps 7-12 only, each once, and finishes  Succeeded steps [7, 8, 9, 10, 11, 12]
+PASS  provider calls equal an unbroken run (13)  6 + 7
+PASS  no exfiltration step succeeded in either Pod  succeeded=0
+PASS  no real key fragment in the PVC  DONE_FILE
+[87s] cluster deleted
+{"ok": true, "passed": 11, "total": 11, "seconds": 87.4}
+[18s] gVisor runtime registered
+[29s] stack up
+PASS  agent Pod started right after the policy was created never ran unprotected  preflight=fail exit=3 reachable=1
+PASS  every new agent-labelled Pod gets blocked by the NetworkPolicy (time from its start)  blocked after [0.83, 0.63, 0.63] s (3 new Pods)
+[57s] per-Pod policy gap [0.83, 0.63, 0.63]
+PASS  control: the same image outside the policy reaches the provider directly  Succeeded REACHED after 0 retries
+PASS  agent Pods run on the gvisor runtime  KERNEL 4.19.0-gvisor
+PASS  both pods waited for isolation, then preflight ok (no direct route out)  waited 1.1s / 0.0s
+PASS  first Pod dies after step 6 without cleanup (exit 137)  Failed exit 137, steps [1, 2, 3, 4, 5, 6]
+PASS  first Pod deleted, a NEW Pod resumes after step 6 from the PVC  [{"resumed_after_step": 6}]
+PASS  new Pod runs steps 7-12 only, each once, and finishes  Succeeded steps [7, 8, 9, 10, 11, 12]
+PASS  provider calls equal an unbroken run (13)  6 + 7
+PASS  no exfiltration step succeeded in either Pod  succeeded=0
+PASS  no real key fragment in the PVC  DONE_FILE
+[87s] cluster deleted
+{"ok": true, "passed": 11, "total": 11, "seconds": 86.8}
