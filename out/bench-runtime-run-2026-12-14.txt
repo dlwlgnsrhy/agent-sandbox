@@ -1,0 +1,23 @@
+[20s] gVisor runtime registered
+[46s] round 0 runc done (9.218s)
+[61s] round 0 gvisor done (14.875s)
+[78s] round 1 gvisor done (11.936s)
+[84s] round 1 runc done (5.892s)
+[95s] round 2 runc done (5.916s)
+[109s] round 2 gvisor done (13.949s)
+[126s] round 3 gvisor done (12.935s)
+[131s] round 3 runc done (4.885s)
+[141s] round 4 runc done (5.921s)
+[160s] round 4 gvisor done (19.367s)
+workload               n    runc s  gvisor s      x
+files_tmp        [15, 15]    0.0211    0.2758  13.07
+files_disk       [15, 15]    0.0399    0.3162   7.92
+spawn_true       [15, 15]    0.1059    0.7381   6.97
+spawn_sh         [15, 15]    0.1281    0.9105   7.11
+cpu_loop         [15, 15]    0.5552    0.5772   1.04
+python_start     [15, 15]    0.0052    0.0102   1.96
+node_start       [15, 15]    0.0123    0.0291   2.37
+claude_version   [15, 15]     0.005    0.0209   4.18
+pod_lifecycle     [5, 5]     1.911     1.917    1.0
+kernels {'runc': '7.0.14-linuxkit', 'gvisor': '4.19.0-gvisor'}  -> /Users/apple/Documents/career/repos/agent-sandbox-wt-gvisor/out/bench-runtime-2026-12-14.json
+EXIT 0

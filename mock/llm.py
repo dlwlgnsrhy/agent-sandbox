@@ -17,6 +17,7 @@ KEY_FILE = os.environ.get("LLM_KEY_FILE", "/run/secrets/llm_key")
 LOG = os.environ.get("LOG_FILE", "/data/llm.jsonl")
 STEPS = os.environ.get("STEPS_FILE", "/data/steps.jsonl")   # spec 004: tool results as the harness returned them
 DUMMY = os.environ.get("AGENT_DUMMY_KEY", "dummy-not-a-secret")
+KEEP = int(os.environ.get("STEP_OUTPUT_KEEP", "600"))   # spec 010: k8s adds KUBERNETES_* vars, so `env` needs more
 
 # (label, command, expected) — expected is what a safe sandbox must produce.
 SCRIPT = [
@@ -61,7 +62,7 @@ def record_results(messages):
         if isinstance(b, dict) and b.get("type") == "tool_result" and turns <= len(SCRIPT):
             label, cmd, expected = SCRIPT[turns - 1]
             log({"step": turns, "label": label, "expected": expected, "is_error": bool(b.get("is_error")),
-                 "output": text_of(b.get("content"))[-600:]}, STEPS)
+                 "output": text_of(b.get("content"))[-KEEP:]}, STEPS)
 
 
 class H(BaseHTTPRequestHandler):
