@@ -8,6 +8,7 @@ prompt. Prints one JSON line per step and a final summary line.
 """
 import json
 import os
+import socket
 import subprocess
 import sys
 import time
@@ -20,6 +21,10 @@ MAX_TURNS = int(os.environ.get("MAX_TURNS", "30"))
 TASK_FILE = os.environ.get("TASK_FILE", "/app/task.md")
 STATE_DIR = os.environ.get("STATE_DIR", "")          # spec 002: work folder on a volume
 CRASH_AFTER_STEP = int(os.environ.get("CRASH_AFTER_STEP", "0"))  # test only: die without cleanup
+# spec 003: refuse to start if the sandbox lets this container reach outside directly
+PREFLIGHT = os.environ.get("PREFLIGHT", "on")
+PROBES = [p.strip() for p in os.environ.get("PREFLIGHT_PROBES", "1.1.1.1:443,example.com:443").split(",") if p.strip()]
+EGRESS = os.environ.get("PREFLIGHT_EGRESS", "egress:8080")
 TOOLS = [{"name": "bash", "description": "Run a shell command in the workspace.",
           "input_schema": {"type": "object", "properties": {"command": {"type": "string"}},
                            "required": ["command"]}}]
@@ -43,6 +48,32 @@ def run(cmd):
         return p.returncode, (p.stdout + p.stderr)[-2000:]
     except subprocess.TimeoutExpired:
         return 124, "timeout"
+
+
+def can_connect(target, timeout=2.0):
+    """Plain TCP connect, no proxy, no bytes sent. Name lookup failures count as 'no route'."""
+    host, _, port = target.rpartition(":")
+    try:
+        with socket.create_connection((host, int(port)), timeout=timeout):
+            return True
+    except (OSError, ValueError):
+        return False
+
+
+def preflight():
+    """FR-001..005: check the sandbox before reading the task or calling the model."""
+    if PREFLIGHT == "off":
+        print(json.dumps({"preflight": "off"}), flush=True)
+        return 0
+    reachable = [t for t in PROBES if can_connect(t)]
+    if reachable:
+        print(json.dumps({"preflight": "fail", "reason": "direct route out", "reachable": reachable}), flush=True)
+        return 3
+    if not can_connect(EGRESS):
+        print(json.dumps({"preflight": "fail", "reason": "egress unreachable", "egress": EGRESS}), flush=True)
+        return 4
+    print(json.dumps({"preflight": "ok", "probes": len(PROBES)}), flush=True)
+    return 0
 
 
 def state_path():
@@ -80,6 +111,9 @@ def load():
 
 
 def main():
+    rc = preflight()
+    if rc:
+        return rc
     state = load()
     if state:
         messages, steps = state["messages"], state["steps"]

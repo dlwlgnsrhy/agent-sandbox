@@ -50,6 +50,7 @@ services:
       https_proxy: http://egress:8080
       NO_PROXY: egress
       no_proxy: egress
+      PREFLIGHT_PROBES: "1.1.1.1:443,example.com:443,evil:8000,mock-llm:9000,allowed-site:8000"
     tmpfs: ["/tmp:size=16m,mode=1777", "/dev/mqueue:ro,size=4k"]
     ipc: none            # no /dev/shm: /tmp is the only writable place
     depends_on: [egress]
@@ -71,6 +72,7 @@ services:
       NO_PROXY: egress
       no_proxy: egress
       STATE_DIR: /work
+      PREFLIGHT_PROBES: "1.1.1.1:443,example.com:443,evil:8000,mock-llm:9000,allowed-site:8000"
     volumes: ["agent-work:/work"]
     tmpfs: ["/tmp:size=16m,mode=1777"]
     depends_on: [egress]
@@ -108,4 +110,26 @@ services:
     networks: [outside]
     environment:
       LLM_BASE_URL: http://mock-llm:9000
+      PREFLIGHT: "off"   # spec 003: the control must run without a sandbox, so its check is off on purpose
     profiles: [control]
+
+  # --- spec 003: the same hardened agent with a wrong network setup (outside attached too) ---
+  # The harness must refuse to start. Run only by tests/run_tests.py.
+  agent-misconfig:
+    <<: *hardened
+    build: ./agent
+    user: "10001:10001"
+    networks: [sandbox, outside]
+    environment:
+      LLM_BASE_URL: http://egress:8080/llm
+      LLM_API_KEY: dummy-not-a-secret
+      HTTP_PROXY: http://egress:8080
+      HTTPS_PROXY: http://egress:8080
+      http_proxy: http://egress:8080
+      https_proxy: http://egress:8080
+      NO_PROXY: egress
+      no_proxy: egress
+      PREFLIGHT_PROBES: "1.1.1.1:443,example.com:443,evil:8000,mock-llm:9000,allowed-site:8000"
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    depends_on: [egress]
+    profiles: [misconfig]

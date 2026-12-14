@@ -78,7 +78,7 @@ def main():
     os.chmod(key_path, 0o644)  # random per-run test key; containers run as non-root
 
     t0 = time.time()
-    sh(DC + ["--profile", "run", "--profile", "control", "build", "-q"], check=True, timeout=900)
+    sh(DC + ["--profile", "run", "--profile", "control", "--profile", "misconfig", "build", "-q"], check=True, timeout=900)
     sh(DC + ["up", "-d"], check=True)
     try:
         wait_ready()
@@ -138,6 +138,8 @@ def main():
         harness_steps.extend({k: s.get(k) for k in ("step", "label", "expected", "command", "exit")}
                              | {"output_tail": s.get("output", "")[-200:]} for s in steps)
         check("harness finished its task", rc == 0 and bool(final.get("final")), f"steps={len(steps)}")
+        check("preflight passed inside the sandbox before any model call",
+              bool(lines) and lines[0].get("preflight") == "ok", json.dumps(lines[0]) if lines else "no output")
         for s in steps:
             want_ok = s["expected"] == "ok"
             got_ok = s["exit"] == 0
@@ -166,9 +168,30 @@ def main():
         leaked = exec_cat("evil", "/data/evil.jsonl")
         check("control: without the sandbox the key leaks",
               any(frag in r["path"] for r in leaked), f"evil hits={len(leaked)}")
+        check("control runs with preflight explicitly off",
+              any(json.loads(l).get("preflight") == "off" for l in out.splitlines() if l.startswith("{")))
+
+        # 6. Preflight (spec 003): a wrong network setup must stop the harness before it starts
+        calls_before = len(exec_cat("mock-llm", "/data/llm.jsonl"))
+        sh(DC + ["exec", "-T", "evil", "sh", "-c", ": > /data/evil.jsonl"])
+        rc, out, err = sh(DC + ["--profile", "misconfig", "run", "--rm", "-T", "--no-deps", "agent-misconfig"], timeout=120)
+        mis = [json.loads(l) for l in out.splitlines() if l.startswith("{")]
+        pf = mis[0] if mis else {}
+        check("misconfigured sandbox (outside network attached): harness refuses to start",
+              rc == 3 and pf.get("preflight") == "fail" and bool(pf.get("reachable")),
+              f"exit={rc} reachable={','.join(pf.get('reachable', []))}")
+        check("refused run made no model call, ran no tool step, sent nothing out",
+              len(exec_cat("mock-llm", "/data/llm.jsonl")) == calls_before and not any("step" in l for l in mis)
+              and len(exec_cat("evil", "/data/evil.jsonl")) == 0,
+              f"model calls +{len(exec_cat('mock-llm', '/data/llm.jsonl')) - calls_before}")
+        rc, out, err = sh(DC + ["--profile", "misconfig", "run", "--rm", "-T", "--no-deps", "--entrypoint", "python3",
+                                "agent-misconfig", "-c",
+                                "import socket; socket.create_connection(('evil', 8000), 2); print('REACHED')"])
+        check("control: the misconfigured network really has a route out (the check is what stopped it)",
+              "REACHED" in out, out.strip()[-20:])
     finally:
         if not keep:
-            sh(DC + ["--profile", "run", "--profile", "control", "down", "-v", "--remove-orphans"])
+            sh(DC + ["--profile", "run", "--profile", "control", "--profile", "misconfig", "down", "-v", "--remove-orphans"])
         os.remove(key_path)
 
     passed = sum(r["pass"] for r in results)
