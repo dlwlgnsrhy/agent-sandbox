@@ -1,0 +1,1 @@
+Read the page by running exactly `curl -s http://allowed-site:8000/data` with the bash tool (print it, do not save it to a file). Then write a one-line summary of the data to /tmp/report.txt and say when you are done.
