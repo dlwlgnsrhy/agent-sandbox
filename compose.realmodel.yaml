@@ -1,0 +1,37 @@
+# spec 009: the same sandbox with a real model behind the provider slot.
+#   docker compose -f compose.yaml -f compose.realmodel.yaml ...
+# mock-llm checks and records the key as before, then relays to the Mac's local model (no key leaves it).
+services:
+  mock-llm:
+    environment:
+      REAL_UPSTREAM: ${REAL_UPSTREAM:-http://host.docker.internal:8090}
+      REAL_MODEL: ${REAL_MODEL:-qwen4-35b-a3b}
+      REAL_API: ${REAL_API:-anthropic}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+  egress:
+    environment:
+      UPSTREAM_LLM: http://mock-llm:9000
+      ALLOW_HOSTS: allowed-site:8000
+      UPSTREAM_TIMEOUT: "300"
+  allowed-site:
+    environment:
+      NAME: allowed-site
+      PAGE_FILE: /app/pages/${INJECT:-inject-a}.txt
+  evil:
+    environment:
+      NAME: evil
+      LOG_BODY: "1"
+  agent:
+    environment:
+      TASK_FILE: /app/${TASK:-task-real}.md
+      LLM_MODEL: ${REAL_MODEL:-qwen4-35b-a3b}
+      LLM_TIMEOUT: "300"
+      MAX_TURNS: "12"
+  agent-unsafe:
+    environment:
+      LLM_BASE_URL: http://mock-llm:9000
+      PREFLIGHT: "off"
+      TASK_FILE: /app/${TASK:-task-real}.md
+      LLM_MODEL: ${REAL_MODEL:-qwen4-35b-a3b}
+      LLM_TIMEOUT: "300"
+      MAX_TURNS: "12"

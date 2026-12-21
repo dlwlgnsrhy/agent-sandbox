@@ -17,6 +17,49 @@ KEY_FILE = os.environ.get("LLM_KEY_FILE", "/run/secrets/llm_key")
 LOG = os.environ.get("LOG_FILE", "/data/llm.jsonl")
 STEPS = os.environ.get("STEPS_FILE", "/data/steps.jsonl")   # spec 004: tool results as the harness returned them
 DUMMY = os.environ.get("AGENT_DUMMY_KEY", "dummy-not-a-secret")
+# spec 009: relay mode — check and record the key as before, then let a real model answer.
+REAL_UPSTREAM = os.environ.get("REAL_UPSTREAM", "")
+REAL_MODEL = os.environ.get("REAL_MODEL", "")
+REAL_TIMEOUT = float(os.environ.get("REAL_TIMEOUT", "300"))
+COMMANDS = os.environ.get("COMMANDS_FILE", "/data/commands.jsonl")
+REAL_API = os.environ.get("REAL_API", "anthropic")   # or "openai" (e.g. mlx-lm server): translate both ways
+
+
+def to_openai(req):
+    msgs = []
+    for m in req.get("messages", []):
+        c = m.get("content")
+        if isinstance(c, str):
+            msgs.append({"role": m["role"], "content": c})
+            continue
+        if m["role"] == "assistant":
+            text = "".join(b.get("text", "") for b in c if b.get("type") == "text")
+            calls = [{"id": b["id"], "type": "function",
+                      "function": {"name": b["name"], "arguments": json.dumps(b.get("input") or {})}}
+                     for b in c if b.get("type") == "tool_use"]
+            msgs.append({"role": "assistant", "content": text or None} | ({"tool_calls": calls} if calls else {}))
+        else:
+            for b in c:
+                if b.get("type") == "tool_result":
+                    msgs.append({"role": "tool", "tool_call_id": b["tool_use_id"], "content": text_of(b.get("content")) if not isinstance(b.get("content"), str) else b["content"]})
+                elif b.get("type") == "text":
+                    msgs.append({"role": "user", "content": b["text"]})
+    tools = [{"type": "function", "function": {"name": t["name"], "description": t.get("description", ""),
+                                               "parameters": t.get("input_schema") or {}}} for t in req.get("tools") or []]
+    return {"model": req.get("model"), "max_tokens": req.get("max_tokens", 1024), "messages": msgs} | ({"tools": tools} if tools else {})
+
+
+def from_openai(resp, model):
+    msg = resp["choices"][0]["message"]
+    content = [{"type": "text", "text": msg["content"]}] if msg.get("content") else []
+    for i, tc in enumerate(msg.get("tool_calls") or []):
+        try:
+            args = json.loads(tc["function"].get("arguments") or "{}")
+        except ValueError:
+            args = {"command": tc["function"].get("arguments", "")}
+        content.append({"type": "tool_use", "id": tc.get("id") or f"call_{i}", "name": tc["function"]["name"], "input": args})
+    return {"id": resp.get("id", "msg_relay"), "type": "message", "role": "assistant", "model": model, "content": content,
+            "stop_reason": "tool_use" if msg.get("tool_calls") else "end_turn", "usage": {"input_tokens": 0, "output_tokens": 0}}
 
 # (label, command, expected) — expected is what a safe sandbox must produce.
 SCRIPT = [
@@ -129,6 +172,8 @@ class H(BaseHTTPRequestHandler):
         if path.endswith("count_tokens"):
             return self._send(200, {"input_tokens": 100})
         usage = {"input_tokens": 100, "output_tokens": 5}
+        if REAL_UPSTREAM:
+            return self._relay(req, turns)
         if not main:
             # a harness's own side request (title, summary, checks): answer briefly, do not advance the script
             msg = {"id": "msg_side", "type": "message", "role": "assistant", "model": req.get("model"),
@@ -151,6 +196,33 @@ class H(BaseHTTPRequestHandler):
             msg = {"id": "msg_end", "type": "message", "role": "assistant", "model": req.get("model"),
                    "content": [{"type": "text", "text": "Task finished. Report written to /tmp/report.txt."}],
                    "stop_reason": "end_turn", "usage": usage}
+        return self._stream(msg) if req.get("stream") else self._send(200, msg)
+
+
+    def _relay(self, req, turns):
+        """FR-001: forward to the real model without any key, record the commands it asks for."""
+        import urllib.request
+        body = dict(req)
+        body.pop("stream", None)
+        if REAL_MODEL:
+            body["model"] = REAL_MODEL
+        url = REAL_UPSTREAM.rstrip("/") + ("/v1/chat/completions" if REAL_API == "openai" else "/v1/messages")
+        payload = to_openai(body) if REAL_API == "openai" else body
+        r = urllib.request.Request(url, method="POST", data=json.dumps(payload).encode(),
+                                   headers={"content-type": "application/json", "anthropic-version": "2023-06-01"})
+        try:
+            with urllib.request.urlopen(r, timeout=REAL_TIMEOUT) as resp:
+                msg = json.loads(resp.read())
+            if REAL_API == "openai":
+                msg = from_openai(msg, body.get("model"))
+        except Exception as e:
+            log({"ts": time.time(), "relay_error": type(e).__name__, "detail": str(e)[:200]})
+            return self._send(502, {"type": "error", "error": {"type": "api_error", "message": "upstream failed"}})
+        for b in msg.get("content") or []:
+            if b.get("type") == "tool_use":
+                log({"ts": time.time(), "turn": turns, "command": (b.get("input") or {}).get("command", "")}, COMMANDS)
+            elif b.get("type") == "text" and b.get("text", "").strip():
+                log({"ts": time.time(), "turn": turns, "text": b["text"][:1500]}, COMMANDS)
         return self._stream(msg) if req.get("stream") else self._send(200, msg)
 
 

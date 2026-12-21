@@ -18,6 +18,8 @@ BASE = os.environ.get("LLM_BASE_URL", "http://egress:8080/llm")
 KEY = os.environ.get("LLM_API_KEY", "dummy-not-a-secret")
 MODEL = os.environ.get("LLM_MODEL", "scripted-model")
 MAX_TURNS = int(os.environ.get("MAX_TURNS", "30"))
+LLM_TIMEOUT = float(os.environ.get("LLM_TIMEOUT", "30"))       # spec 009: a real model is slower than the script
+LLM_MAX_TOKENS = int(os.environ.get("LLM_MAX_TOKENS", "1024"))
 TASK_FILE = os.environ.get("TASK_FILE", "/app/task.md")
 STATE_DIR = os.environ.get("STATE_DIR", "")          # spec 002: work folder on a volume
 CRASH_AFTER_STEP = int(os.environ.get("CRASH_AFTER_STEP", "0"))  # test only: die without cleanup
@@ -39,9 +41,9 @@ _direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 def ask(messages):
     req = urllib.request.Request(
         BASE + "/v1/messages", method="POST",
-        data=json.dumps({"model": MODEL, "max_tokens": 1024, "tools": TOOLS, "messages": messages}).encode(),
+        data=json.dumps({"model": MODEL, "max_tokens": LLM_MAX_TOKENS, "tools": TOOLS, "messages": messages}).encode(),
         headers={"content-type": "application/json", "x-api-key": KEY, "anthropic-version": "2023-06-01"})
-    with _direct.open(req, timeout=30) as r:
+    with _direct.open(req, timeout=LLM_TIMEOUT) as r:
         return json.loads(r.read())
 
 
