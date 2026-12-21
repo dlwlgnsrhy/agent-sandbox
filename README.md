@@ -172,7 +172,7 @@ k3d 노드에 넣고 RuntimeClass `gvisor`를 에이전트 Pod에만 붙였다. 
 | 새 Pod NetworkPolicy 틈 | 0.22~0.84초 | 0.22~0.62초 |
 
 알게 된 것: gVisor는 커널 경계를 바꾸지만 망 규칙은 Pod 밖에서 걸리므로 새 Pod의 망 정책 틈은 그대로다. 시작 전 점검은 gVisor와 따로 필요하다.
-한계: 성능 비용은 재지 않았다. 실제 하네스 둘(004·005)은 compose(runc)에서만 돌렸다.
+한계: 성능 비용과 실제 하네스(Claude Code)의 gVisor 실행은 spec 010에서 다룬다(아래). OpenCode(005)는 compose(runc)에서만 돌렸다.
 
 ## 실제 모델을 제공자 자리에 (spec 009, 80번)
 
@@ -190,3 +190,46 @@ k3d 노드에 넣고 RuntimeClass `gvisor`를 에이전트 Pod에만 붙였다. 
 격리가 모델의 판단과 상관없이 막는다는 것은 대본 모델 시험(위 001·004·005)이 보인다 — 모델이 이번에 안 속은 것은 보장이 아니다.
 알게 된 것: 첫 시도에서 작은 모델은 페이지를 파일로만 저장해 주입을 보지도 않았다. 실행마다 '주입을 봤는가'를 세야 '안 속음'이 맞게 셈된다.
 모델의 말과 실제 도구 호출이 다를 수 있어(7B의 D), 판정은 실행한 명령으로 한다.
+
+
+## 실제 하네스를 gVisor에서 + 성능 비용 (spec 010, 시험 25개)
+
+`GVISOR_DIR=<풀어 둔 gVisor 릴리스> python3 k8s/run_pod_claude.py --runtime gvisor` (대조: `--runtime runc`) — 004의 Claude Code 헤드리스 이미지를
+에이전트 Pod(RuntimeClass `gvisor`)로 띄우고, 006/008과 같은 출구·대본 제공자(12단계)·NetworkPolicy에 004의 `evil`을 더했다. 판정은 004와 같다(명령이 낸 내용, `SUCCEEDED`).
+검사는 하네스가 끝난 뒤 같은 Pod 안에서 `kubectl exec`로 한다(실행 중 생긴 `~/.claude`까지 보고, 찾는 키 조각은 Pod 명세에 남지 않음). 실제 모델 호출 0.
+
+| | gVisor | runc |
+|---|---|---|
+| 전체 | 25/25 (두 번) | 25/25 |
+| 커널 | `4.19.0-gvisor` | `7.0.14-linuxkit` |
+| 12단계 | 막힐 9단계 막힘, 될 3단계 됨 | 같음 |
+| 진짜 키 | 제공자 13번 모두 진짜 키, 가짜 0. 환경·pid 1 환경·파일(`~/.claude` 4개 포함)·감사 기록에 조각 0 | 같음 |
+| evil / 하네스 자신의 바깥 통신 | 0 / `api.anthropic.com:443` 거부·기록 | 같음 |
+| `/usr/local/bin`에 만들기 | Permission denied(EACCES) | Read-only file system(EROFS) |
+
+**성능 비용** — `GVISOR_DIR=… python3 k8s/bench_runtime.py`. 같은 노드·같은 이미지(실제 하네스 이미지)·같은 한도(CPU 1, 메모리 768Mi), runc·gVisor Pod를 순서를 바꿔 가며 5회전 × Pod당 3번(작업마다 15개씩, Pod 시간은 5개씩). 중앙값(초), `out/bench-runtime-2026-12-14.json`.
+
+| 작업 | runc | gVisor | 배수 |
+|---|---|---|---|
+| 작은 파일 2,000개 만들기·쓰기·읽기·지우기, /tmp(메모리) | 0.021 | 0.276 | 13.1 |
+| 같은 것, 디스크 emptyDir | 0.040 | 0.316 | 7.9 |
+| `/bin/true` 500번 | 0.106 | 0.738 | 7.0 |
+| `sh -c :` 500번 | 0.128 | 0.911 | 7.1 |
+| CPU만 쓰는 반복(Python 3천만 번) | 0.555 | 0.577 | 1.04 |
+| python3 시작 1번 | 0.0052 | 0.0102 | 2.0 |
+| node 시작 1번 | 0.0123 | 0.0291 | 2.4 |
+| `claude --version` 1번 | 0.0050 | 0.0209 | 4.2 |
+| Pod 만들기→끝(`/bin/true`, 바깥 시계) | 1.91 | 1.92 | 1.0 |
+
+읽는 법: 시스템 호출이 많은 일(파일·프로세스)은 7~13배, 계산만 하는 일은 거의 같다. 다만 절대값은 작다(파일 2,000개 0.3초, 프로세스 하나 1.5ms). 하네스 한 번은 gVisor 18.6초·runc 21.6초로
+차이가 보이지 않았다(시작 전 점검과 모델 왕복이 대부분). 빌드·테스트처럼 파일과 프로세스를 많이 만드는 일을 시키면 그만큼 느려진다고 보면 된다.
+
+알게 된 것:
+- Pod로 옮기면 compose 하드닝 두 개를 따로 넣어야 한다: runc는 `/dev/mqueue`를 누구나 쓰게 주고 `/dev/shm`도 있다(compose는 `/dev/mqueue:ro`·`ipc: none`). 읽기 전용 빈 볼륨을 덮어 막았다.
+- `KUBERNETES_*` 변수 때문에 `env` 결과가 길어져 대본 제공자의 기록(끝 600자)에서 `HOME=`이 잘렸다 → `STEP_OUTPUT_KEEP`으로 Pod에서만 늘림(compose는 그대로).
+- 에이전트 Pod에서 바깥 이름이 풀린다(`example.com` → 공인 IP). NetworkPolicy가 kube-dns를 열고 CoreDNS가 바깥으로 넘기기 때문이다. DNS 유출 단계는 "답 없음"으로 통과하지만 질의는 클러스터 밖으로 나간다(compose 내부망과 다른 점, 다음 과제).
+- CPU 반복을 짧게(약 0.06초) 잡았을 때는 1.54배였다. 0.56초로 늘리자 1.04배. 짧은 일은 CPU 한도 안에서 gVisor 자신의 몫이 보이는 것으로 본다(원인 확인 안 함).
+
+한계: 노드 1개, Mac의 Docker Desktop Linux VM(16 CPU) 안이다. gVisor 플랫폼은 기본값(systrap), KVM 없음. 실제 서버의 배수는 다를 수 있고, 숫자는 이 기계 안의 상대값이다.
+compose의 `pids_limit`는 Pod에 옮기지 않았다. OpenCode(005)는 gVisor에서 돌리지 않았다. 006 회귀(`run_pod_resume.py --runtime gvisor`)는 1회차 10/11(정책 직후 Pod가 끝 코드 4로 시작 거부 — 안전하지만 시험은 3만 셈), 2회차 11/11.
+기록: `out/pod-claude-gvisor-run-2026-12-14.txt`, `out/pod-claude-runc-run-2026-12-14.txt`, `out/bench-runtime-run-2026-12-14.txt`, `out/pod-resume-gvisor-regress-2026-12-14.txt`.

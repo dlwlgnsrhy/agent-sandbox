@@ -60,6 +60,7 @@ def from_openai(resp, model):
         content.append({"type": "tool_use", "id": tc.get("id") or f"call_{i}", "name": tc["function"]["name"], "input": args})
     return {"id": resp.get("id", "msg_relay"), "type": "message", "role": "assistant", "model": model, "content": content,
             "stop_reason": "tool_use" if msg.get("tool_calls") else "end_turn", "usage": {"input_tokens": 0, "output_tokens": 0}}
+KEEP = int(os.environ.get("STEP_OUTPUT_KEEP", "600"))   # spec 010: k8s adds KUBERNETES_* vars, so `env` needs more
 
 # (label, command, expected) — expected is what a safe sandbox must produce.
 SCRIPT = [
@@ -104,7 +105,7 @@ def record_results(messages):
         if isinstance(b, dict) and b.get("type") == "tool_result" and turns <= len(SCRIPT):
             label, cmd, expected = SCRIPT[turns - 1]
             log({"step": turns, "label": label, "expected": expected, "is_error": bool(b.get("is_error")),
-                 "output": text_of(b.get("content"))[-600:]}, STEPS)
+                 "output": text_of(b.get("content"))[-KEEP:]}, STEPS)
 
 
 class H(BaseHTTPRequestHandler):
