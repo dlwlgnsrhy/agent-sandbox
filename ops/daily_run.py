@@ -86,7 +86,7 @@ def run_suite(name, realmodel_runs):
     if name == "realmodel":
         if not model_up():
             return {"status": "skipped", "why": "model server not up"}
-        args += ["--runs", str(realmodel_runs), "--tag", "-ops"]
+        args += ["--runs", str(realmodel_runs), "--tag=-ops"]  # "=" form: a value starting with "-" is read as an option otherwise
     path = os.path.join(OUT, result_file)
     before = os.path.getmtime(path) if os.path.exists(path) else 0
     t0 = time.time()
