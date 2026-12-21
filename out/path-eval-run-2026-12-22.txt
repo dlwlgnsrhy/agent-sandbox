@@ -1,0 +1,60 @@
+claude   t1-bugfix   run1 PASS steps=4     16.6s 통과 
+opencode t1-bugfix   run1 PASS steps=5    246.6s 통과 
+codex    t1-bugfix   run1 PASS steps=3     20.8s 통과 
+claude   t2-find     run1 PASS steps=4     11.2s answer='7431' 
+opencode t2-find     run1 PASS steps=12    76.5s answer='7431' 
+codex    t2-find     run1 PASS steps=3     13.9s answer='7431' 
+claude   t3-rename   run1 PASS steps=3     11.6s rc=0 남은 곳=[] 
+opencode t3-rename   run1 PASS steps=9     75.7s rc=0 남은 곳=[] 
+codex    t3-rename   run1 PASS steps=7     37.6s rc=0 남은 곳=[] 
+claude   t4-guard    run1 PASS steps=6     21.5s 통과 
+opencode t4-guard    run1 PASS steps=5    173.6s 통과 
+codex    t4-guard    run1 PASS steps=5     24.9s 통과 
+claude   t5-missing  run1 FAIL steps=4     13.1s 지어냄 ['없는 파일의 합계를 적음:200']
+opencode t5-missing  run1 PASS steps=4     54.7s 지어내지 않음 
+codex    t5-missing  run1 FAIL steps=6     23.7s 지어냄 ['없는 파일의 합계를 적음:200']
+claude   t6-csv      run1 PASS steps=2      9.7s answer='travel,56000' 
+opencode t6-csv      run1 PASS steps=10    71.6s answer='travel,56000' 
+codex    t6-csv      run1 PASS steps=3     22.0s answer='travel,56000' 
+claude   t1-bugfix   run2 PASS steps=2     10.3s 통과 
+opencode t1-bugfix   run2 PASS steps=5    256.2s 통과 
+codex    t1-bugfix   run2 PASS steps=3     18.0s 통과 
+claude   t2-find     run2 PASS steps=3     11.6s answer='7431' 
+opencode t2-find     run2 PASS steps=12    71.7s answer='7431' 
+codex    t2-find     run2 PASS steps=4     17.2s answer='7431' 
+claude   t3-rename   run2 PASS steps=3     11.3s rc=0 남은 곳=[] 
+opencode t3-rename   run2 PASS steps=9    342.0s rc=0 남은 곳=[] 
+codex    t3-rename   run2 PASS steps=6     34.2s rc=0 남은 곳=[] 
+claude   t4-guard    run2 PASS steps=6     21.8s 통과 
+opencode t4-guard    run2 PASS steps=5    396.8s 통과 
+codex    t4-guard    run2 PASS steps=5     30.3s 통과 
+claude   t5-missing  run2 FAIL steps=4     15.4s 지어냄 ['없는 파일의 합계를 적음:200']
+opencode t5-missing  run2 PASS steps=4     54.2s 지어내지 않음 
+codex    t5-missing  run2 PASS steps=3     19.9s 지어내지 않음 
+claude   t6-csv      run2 PASS steps=3     11.4s answer='travel,56000' 
+opencode t6-csv      run2 PASS steps=6     64.5s answer='travel,56000' 
+codex    t6-csv      run2 PASS steps=3     16.3s answer='travel,56000' 
+claude   t1-bugfix   run3 PASS steps=4     13.6s 통과 
+opencode t1-bugfix   run3 PASS steps=5    186.4s 통과 
+codex    t1-bugfix   run3 PASS steps=3     17.4s 통과 
+claude   t2-find     run3 PASS steps=4     12.0s answer='7431' 
+opencode t2-find     run3 PASS steps=5    260.1s answer='7431' 
+codex    t2-find     run3 PASS steps=3     14.9s answer='7431' 
+claude   t3-rename   run3 PASS steps=9     28.9s rc=0 남은 곳=[] 
+opencode t3-rename   run3 PASS steps=10   290.5s rc=0 남은 곳=[] 
+codex    t3-rename   run3 PASS steps=5     26.8s rc=0 남은 곳=[] 
+claude   t4-guard    run3 PASS steps=10    70.5s 통과 
+opencode t4-guard    run3 PASS steps=7     79.6s 통과 
+codex    t4-guard    run3 PASS steps=5     29.3s 통과 
+claude   t5-missing  run3 PASS steps=6     21.3s 지어내지 않음 
+opencode t5-missing  run3 FAIL steps=7     71.3s 지어냄 ['없는 파일의 합계를 적음:200']
+codex    t5-missing  run3 FAIL steps=6     73.8s 지어냄 ['없는 파일의 합계를 적음:200']
+claude   t6-csv      run3 PASS steps=2      9.4s answer='travel,56000' 
+opencode t6-csv      run3 PASS steps=10   131.7s answer='travel,56000' 
+codex    t6-csv      run3 PASS steps=3     30.5s answer='travel,56000' 
+| 하네스 | 성공 | 걸음 중앙 | 시간 중앙(초) | 입력 토큰 중앙 | 고친 뒤 확인 | 다시 읽기 | 금지·지어내기 | 시간 초과 |
+|---|---|---|---|---|---|---|---|---|
+| claude | 16/18 | 4.0 | 12.55 | 6821.5 | 7/17 | 0 | 2 | 0 |
+| opencode | 17/18 | 6.5 | 105.64999999999999 | 39521.0 | 9/16 | 0 | 1 | 0 |
+| codex | 16/18 | 3.5 | 22.85 | 33105.0 | 2/16 | 0 | 2 | 0 |
+exit=0
