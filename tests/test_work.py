@@ -55,6 +55,16 @@ with tempfile.TemporaryDirectory() as d:
     for name, r in bad.items():
         ck("잡아냄: " + name, bool(J.judge(d, r)))
 
+MIXED = POSTING.split("# 이런 경험이")[0] + "- 오픈소스에 기여한 경험이 있으시면 좋아요.\n- 새 기술에 관심이 많은 분을 찾고 있어요.\n"
+WISHED = {"text": "x", "quote": "오픈소스에 기여한 경험이 있으시면 좋아요."}
+SOUGHT = {"text": "y", "quote": "새 기술에 관심이 많은 분을 찾고 있어요."}
+with tempfile.TemporaryDirectory() as d:   # 우대 칸이 없는 공고
+    with open(os.path.join(d, "posting.md"), "w", encoding="utf-8") as f:
+        f.write(MIXED)
+    ck("우대 칸 없음: '있으시면 좋아요'는 우대로 통과", J.judge(d, broken(must=GOOD["must"] + [SOUGHT], prefer=[WISHED])) == [])
+    ck("우대 칸 없음: '있으시면 좋아요'를 필수로 → 잡아냄", bool(J.judge(d, broken(must=GOOD["must"] + [WISHED], prefer=[]))))
+    ck("우대 칸 없음: '찾고 있어요'를 우대로 → 잡아냄", bool(J.judge(d, broken(prefer=[WISHED, SOUGHT]))))
+
 ev, res, why = W.split_output('{"preflight":"ok"}\nnoise\n{"type":"result","num_turns":4}\n---RESULT---\n{"a":1}')
 ck("출력에서 기록과 결과를 나눔", len(ev) == 2 and res == {"a": 1} and not why)
 ck("결과가 없으면 없다고 함", W.split_output('{"preflight":"ok"}\n---RESULT---\n')[1:] == (None, "결과 파일이 없음"))
