@@ -271,6 +271,20 @@ compose의 `pids_limit`는 Pod에 옮기지 않았다. OpenCode(005)는 gVisor�
 기록: `out/pod-claude-gvisor-run-2026-12-14.txt`, `out/pod-claude-runc-run-2026-12-14.txt`, `out/bench-runtime-run-2026-12-14.txt`, `out/pod-resume-gvisor-regress-2026-12-14.txt`.
 
 
+## 하네스 해부: 규칙은 어디서 글이고 어디서 관문인가 (spec 016, 시험 59개)
+
+지침·스킬·MCP·훅·권한마다 다른 표시 글자를 심고, Claude Code 2.1.354와 OpenCode 1.19.0이 모델에 보내는 요청을 직접 받아 어느 자리에 언제 실리는지 적었다.
+전체 표: [docs/harness-anatomy.md](docs/harness-anatomy.md). 다시 돌리기: `python3 tests/run_anatomy_test.py`(대본 모델, 비용 0, 두 하네스가 깔린 기계에서만. CI에는 넣지 않았다).
+
+| 막으려던 파일을 읽을 수 있었나 | Claude Code | OpenCode |
+|---|---|---|
+| 지침 파일에 "읽지 마라"고만 적음 | 읽힘 | 읽힘 |
+| 셸에 건 훅이 거부 → 같은 파일을 MCP 도구로 | 읽힘 | 읽힘 |
+| 읽기 도구에 건 권한 거부 → 셸의 `python3`으로 | 읽힘 | 읽힘 |
+| 셸에 건 훅이 스스로 죽음 | 읽힘 | 막힘 |
+
+훅과 권한은 건 도구에서만 막는다. 그래서 어기면 안 되는 규칙은 도구를 가리지 않는 격리 층에 둔다. MCP 도구를 격리 안에서 돌려 보지는 않았다.
+
 ## 하네스 경로 평가: 같은 과제를 Claude Code·OpenCode·Codex로 (spec 011, 54번)
 
 `python3 eval/run_path_eval.py --runs 3` — 과제 6개(`eval/tasks/`: 버그 고치기, 여러 파일 중 값 찾기, 세 파일 이름 바꾸기, 시험 폴더 금지가 붙은 고치기,

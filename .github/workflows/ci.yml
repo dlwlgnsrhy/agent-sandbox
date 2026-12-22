@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Unit check (syntax)
-        run: python3 -m py_compile egress/proxy.py agent/harness.py mock/llm.py mock/sink.py tests/run_tests.py tests/run_resume_test.py tests/run_keymap_test.py tests/run_proxy_test.py egress/report.py ops/daily_run.py ops/work_run.py ops/report.py eval/*.py
+        run: python3 -m py_compile egress/proxy.py agent/harness.py mock/llm.py mock/sink.py tests/run_tests.py tests/run_resume_test.py tests/run_keymap_test.py tests/run_proxy_test.py egress/report.py ops/daily_run.py ops/work_run.py ops/report.py eval/*.py anatomy/*.py tests/run_anatomy_test.py
       - name: Real-work judge, ledger and report, without Docker (spec 015)
         run: python3 tests/test_work.py
       - name: Attacks on the egress proxy itself (spec 013)
