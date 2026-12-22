@@ -1,0 +1,495 @@
+[
+{
+"text": "실험 일지 raw_log.txt를 파싱해서 summary.csv 만들어줘. 열은 날짜, 온도, 압력, 비고로.",
+"inputs": [
+"raw_log.txt"
+],
+"outputs": [
+"summary.csv"
+]
+},
+{
+"text": "bugs.md에 있는 버그 리포트 좀 정리해줘. 심각도 순으로 정렬하고 해결된 건 맨 아래로 내리고.",
+"inputs": [
+"bugs.md"
+],
+"outputs": []
+},
+{
+"text": "orders.csv에서 2024년 3월 주문만 추려서 march_sales.xlsx로 내보내줘.",
+"inputs": [
+"orders.csv"
+],
+"outputs": [
+"march_sales.xlsx"
+]
+},
+{
+"text": "products.json 스키마 검증하는 스크립트 validate.py 작성해줘. jsonschema 라이브러리 사용.",
+"inputs": [
+"products.json"
+],
+"outputs": [
+"validate.py"
+]
+},
+{
+"text": "config.yaml.production → config.yaml로 복사하고, db.host를 prod-db.internal로 바꿔.",
+"inputs": [
+"config.yaml.production"
+],
+"outputs": [
+"config.yaml"
+]
+},
+{
+"text": "auth.py에 토큰 만료 처리 로직 추가해줘. expire_at 기준 30분 전이면 리프레시 시도하는 방식으로.",
+"inputs": [
+"auth.py"
+],
+"outputs": []
+},
+{
+"text": "inventory.csv랑 sales_history.csv join해서 stock_out_items.xlsx 뽑아. 재고 0인데 판매이력 있는 항목만.",
+"inputs": [
+"inventory.csv",
+"sales_history.csv"
+],
+"outputs": [
+"stock_out_items.xlsx"
+]
+},
+{
+"text": "README.md에 설치 가이드 섹션 추가. node 18+, postgres 15 요구사항 명시하고 npm run migrate 명령 포함시켜줘.",
+"inputs": [
+"README.md"
+],
+"outputs": []
+},
+{
+"text": "schema.sql 보고 ERD를 mermaid 형식으로 erd.md에 작성해.",
+"inputs": [
+"schema.sql"
+],
+"outputs": [
+"erd.md"
+]
+},
+{
+"text": "서버 로그 error.log에서 500 에러 나는 요청만 골라내서 500_errors.txt로 저장.",
+"inputs": [
+"error.log"
+],
+"outputs": [
+"500_errors.txt"
+]
+},
+{
+"text": "cart.ts 리팩토링 좀. 중복되는 가격 계산 로직 extract function 하고 테스트도 tests/cart.test.ts로 만들어줘.",
+"inputs": [
+"cart.ts"
+],
+"outputs": [
+"tests/cart.test.ts"
+]
+},
+{
+"text": "settings.json에 prettier 옵션 추가해줘. tabWidth 2, singleQuote true, trailingComma all.",
+"inputs": [
+"settings.json"
+],
+"outputs": []
+},
+{
+"text": "feedback.xlsx에서 평점 1점짜리만 필터해서 complaints.txt로 내보내. 고객명, 날짜, 내용 포함.",
+"inputs": [
+"feedback.xlsx"
+],
+"outputs": [
+"complaints.txt"
+]
+},
+{
+"text": "scheduler.py 좀 봐줘. 크론 잡 실행 시간이 밀리는 거 같은데的原因 분석하고 수정해줘.",
+"inputs": [
+"scheduler.py"
+],
+"outputs": []
+},
+{
+"text": "docker-compose.yml에 redis 서비스 추가. image은 redis:7-alpine, port 6379, volume으로 data 유지.",
+"inputs": [
+"docker-compose.yml"
+],
+"outputs": []
+},
+{
+"text": "api_spec.md 기반해서 Mock 서버 띄우는 mock_server.py 만들어. FastAPI 사용, 포트 4000.",
+"inputs": [
+"api_spec.md"
+],
+"outputs": [
+"mock_server.py"
+]
+},
+{
+"text": "환불 요청 건들 refunds_pending.csv 처리済み 목록 refunds_done.csv로 이동시키고 남은 건 refunds_pending.csv에 남겨.",
+"inputs": [
+"refunds_pending.csv"
+],
+"outputs": [
+"refunds_done.csv"
+]
+},
+{
+"text": "labels.sql 실행하면 안 되는 것 같은데 쿼리 검토해주고 문제 있으면 corrected.sql로 수정본 만들어줘. 원본은 손대지 마.",
+"inputs": [
+"labels.sql"
+],
+"outputs": [
+"corrected.sql"
+]
+},
+{
+"text": "NOTES.md 오탈자 수정 + 마크다운 문법 정리. 헤딩 레벨도 일관되게 맞춰줘.",
+"inputs": [
+"NOTES.md"
+],
+"outputs": []
+},
+{
+"text": "sensor_data.csv → sensor_data.json 변환. 레코드 단위로, 키는 timestamp, celsius, humidity로.",
+"inputs": [
+"sensor_data.csv"
+],
+"outputs": [
+"sensor_data.json"
+]
+},
+{
+"text": "payment.ts에서 카드번호 마스킹 처리 빠져있음. 뒷 4자리만 보이게 해줘.",
+"inputs": [
+"payment.ts"
+],
+"outputs": []
+},
+{
+"text": "예산 대조표. budget_2024.xlsx랑 actual_2024.xlsx 비교해서 diff.xlsx 만들어. 초과 항목 하이라이트.",
+"inputs": [
+"budget_2024.xlsx",
+"actual_2024.xlsx"
+],
+"outputs": [
+"diff.xlsx"
+]
+},
+{
+"text": "changelog.md를 보고 CHANGELOG.md 새로 생성. conventional commit 형식 맞춰서 버전별 섹션 나눠줘.",
+"inputs": [
+"changelog.md"
+],
+"outputs": [
+"CHANGELOG.md"
+]
+},
+{
+"text": "seed.sql에 테스트 데이터 추가해줘. 사용자 5명, 상품 20개, 주문 50건.",
+"inputs": [
+"seed.sql"
+],
+"outputs": []
+},
+{
+"text": "pipeline.yaml 실행하면 안 되는 것 같아. DAG 순환 참조 의심되니 확인하고 고쳐줘.",
+"inputs": [
+"pipeline.yaml"
+],
+"outputs": []
+},
+{
+"text": "access.log에서 IP별 요청 수 집계하고 top_ips.txt로 출력. 상위 10개만.",
+"inputs": [
+"access.log"
+],
+"outputs": [
+"top_ips.txt"
+]
+},
+{
+"text": "shipping.ts에 택배사별 API 분기 로직 넣어줘. CJ대한통운, 롯데, 우체국 세 곳이고 각각 다른 엔드포인트 호출해.",
+"inputs": [
+"shipping.ts"
+],
+"outputs": []
+},
+{
+"text": "meeting_notes.md를 액션 아이템만 추출해서 action_items.txt로 뽑아. 담당자랑 기한도 함께.",
+"inputs": [
+"meeting_notes.md"
+],
+"outputs": [
+"action_items.txt"
+]
+},
+{
+"text": "users.json에서 이메일 중복 확인하는 check_dup.py 작성. 중복 발견 시 duplicate_emails.txt에 기록.",
+"inputs": [
+"users.json"
+],
+"outputs": [
+"check_dup.py",
+"duplicate_emails.txt"
+]
+},
+{
+"text": "reports 디렉토리의 월간 리포트들 q1_report.md, q2_report.md, q3_report.md를 합쳐서 annual_report.md로 만들어줘. 목차도 자동으로.",
+"inputs": [
+"q1_report.md",
+"q2_report.md",
+"q3_report.md"
+],
+"outputs": [
+"annual_report.md"
+]
+},
+{
+"text": "실험 데이터 정리해줘. raw_measurements.csv를 참고해서 summary_stats.csv 만들어. 평균, 표준편차, 중앙값, IQR 컬럼 넣고.",
+"inputs": [
+"raw_measurements.csv"
+],
+"outputs": [
+"summary_stats.csv"
+]
+},
+{
+"text": "로그에서 에러만 골라내. server.log에 있는 ERROR 라인 전부 errors.txt로 추출해줘.",
+"inputs": [
+"server.log"
+],
+"outputs": [
+"errors.txt"
+]
+},
+{
+"text": "config.yaml 열었어? port가 8080으로 돼 있는 거 3000으로 바꿔. 나머지는 건드리지 마.",
+"inputs": [
+"config.yaml"
+],
+"outputs": []
+},
+{
+"text": "`python train.py --epochs 50` 실행했더니 OOM 나더라. train.py에서 batch_size 줄이는 수정进去해서 result.txt에 수정 이유도 메모해놔.",
+"inputs": [
+"train.py"
+],
+"outputs": [
+"result.txt"
+]
+},
+{
+"text": "API 응답 스키마 정의한 거 있어? openapi.json 없으면 새로 만들어줘. 엔드포인트는 /users, /orders, /products 세 개야.",
+"inputs": [],
+"outputs": [
+"openapi.json"
+]
+},
+{
+"text": "오늘자 크롤링 결과 파싱해줘. crawled_items.json에서 price가 null인 항목 제거하고 cleaned.json으로 저장하는 스크립트 작성 esperted filename: parse_crawl.py로 해.",
+"inputs": [
+"crawled_items.json"
+],
+"outputs": [
+"parse_crawl.py",
+"cleaned.json"
+]
+},
+{
+"text": "보고서 초안 좀. quarterly_report.md에 Q3 실적 요약 넣어줘. 매출 성장률 23%, 신규 고객 1420명, 이탈률 4.1% 이 세 가지 핵심만.",
+"inputs": [],
+"outputs": [
+"quarterly_report.md"
+]
+},
+{
+"text": "orders.xlsx 시트에 상태별 합계 수식 추가해줘. 그리고 동일 로직 SQL로 SELECT 쿼리도 뽑아서 monthly_sales.sql로 저장.",
+"inputs": [
+"orders.xlsx"
+],
+"outputs": [
+"monthly_sales.sql"
+]
+},
+{
+"text": "ts 타입 정의 좀 정리해. user-profile.ts 안에 UserProfile interface가 있는데, email 필드 optional로 바꾸고 age에 제네릭 검증 함수도 추가해줘.",
+"inputs": [
+"user-profile.ts"
+],
+"outputs": []
+},
+{
+"text": "DB 스키마 마이그레이션 스크립트 작성해줘. products 테이블에 category VARCHAR(100) NOT NULL DEFAULT '미분류' 컬럼 추가하는 거야. 파일명 alter_products_category.sql.",
+"inputs": [],
+"outputs": [
+"alter_products_category.sql"
+]
+},
+{
+"text": ".env.example 보고 docker-compose.yaml 새로 만들어줘. redis, postgres, app 세 서비스면 충분해.",
+"inputs": [
+".env.example"
+],
+"outputs": [
+"docker-compose.yaml"
+]
+},
+{
+"text": "access.log에서 응답시간 2초 넘은 요청만 추려서 slow_requests.log로 저장해. 포맷은 기존 그대로 유지하고.",
+"inputs": [
+"access.log"
+],
+"outputs": [
+"slow_requests.log"
+]
+},
+{
+"text": "lab_notes.md에 실험 날짜, 가설, 결과, 다음 단계 이렇게 헤더 잡아줘. 내용 없이 뼈대만.",
+"inputs": [],
+"outputs": [
+"lab_notes.md"
+]
+},
+{
+"text": "budget_2024.csv에 분기별 소계行 추가하고, 합계 행이 이상한 부분 있으면 고쳐. 기존 헤더는 손대지 마.",
+"inputs": [
+"budget_2024.csv"
+],
+"outputs": []
+},
+{
+"text": "package.json 보고 의존성 중복 제거해줘. devDependencies랑 dependencies 겹치는 거 정리하고, 미사용 패키지는 warnings.txt에 목록으로 남겨.",
+"inputs": [
+"package.json"
+],
+"outputs": [
+"warnings.txt"
+]
+},
+{
+"text": "`npx tsc --noEmit` 돌렸을 때 에러 나는 파일들만 목록 뽑아줘. tsc_errors.txt에.",
+"inputs": [],
+"outputs": [
+"tsc_errors.txt"
+]
+},
+{
+"text": "seed_data.sql 작성해줘. users 테이블에 테스트 계정 10개, products에 카테고리별 샘플 5개씩 삽입하는 거야. INSERT문만.",
+"inputs": [],
+"outputs": [
+"seed_data.sql"
+]
+},
+{
+"text": "이 README.md 좀 봐줘. 설치 방법이 빠져 있어. Docker로 띄우는 절차 추가하고, 기존 내용은 지우지 마.",
+"inputs": [
+"README.md"
+],
+"outputs": []
+},
+{
+"text": "inventory.xlsx에서 재고 0 이하인 항목 시트 뽑아서 low_stock.csv로 내보내. 상품명이 한글이라 encoding은 utf-8-sig로.",
+"inputs": [
+"inventory.xlsx"
+],
+"outputs": [
+"low_stock.csv"
+]
+},
+{
+"text": "main.py 실행하면 데이터 로딩 부분에서 KeyError 나. settings.json 보고 경로 문제인지 확인해서 고쳐. 수정 후 실행 결과 last_run.log에 저장.",
+"inputs": [
+"main.py",
+"settings.json"
+],
+"outputs": [
+"last_run.log"
+]
+},
+{
+"text": "api-handlers.ts에 fetchUser 함수가 중복 정의된 것 같아. 정리하고 export 누락된 거 추가해줘.",
+"inputs": [
+"api-handlers.ts"
+],
+"outputs": []
+},
+{
+"text": "매뉴얼 초안 필요해. admin-guide.md에 관리자 페이지 사용법 5개 섹션으로 작성. 각 섹션은 스크린샷 자리표시자 포함.",
+"inputs": [],
+"outputs": [
+"admin-guide.md"
+]
+},
+{
+"text": "deploy.yaml 수정. 스테이징 환경 변수 블록 추가해줘. 기존 프로덕션 설정은 절대 건드리지 말고.",
+"inputs": [
+"deploy.yaml"
+],
+"outputs": []
+},
+{
+"text": "events.log 분석해서 event_type별 발생 횟수 세고, top 5개만 event_summary.csv에 저장해. 구분자는 쉼표.",
+"inputs": [
+"events.log"
+],
+"outputs": [
+"event_summary.csv"
+]
+},
+{
+"text": "orders.json 스키마 검증 스크립트 validate_orders.py 작성해줘. 필수 필드: order_id, user_id, total_price, created_at. 실패하면 stderr로 출력.",
+"inputs": [
+"orders.json"
+],
+"outputs": [
+"validate_orders.py"
+]
+},
+{
+"text": "meeting_notes_20241201.txt 있어? 있으면 핵심 안건 3줄로 요약해서 같은 파일 하단에 '## 요약' 섹션 추가하고, 없으면 meeting_notes_20241201.txt 새로 만들어.",
+"inputs": [],
+"outputs": [
+"meeting_notes_20241201.txt"
+]
+},
+{
+"text": "ci-pipeline.yaml에서 lint 단계가 실패하고 있어. eslint 설정 파일(eslint.config.js) 확인해서 원인 파악하고 파이프라인 수정해줘.",
+"inputs": [
+"ci-pipeline.yaml",
+"eslint.config.js"
+],
+"outputs": []
+},
+{
+"text": "환율 데이터 환산 좀. exchange_rates.csv랑 매출 데이터 sales_krw.csv 합쳐서 매출 USD 환산한 환산매출.xlsx 만들어.",
+"inputs": [
+"exchange_rates.csv",
+"sales_krw.csv"
+],
+"outputs": [
+"환산매출.xlsx"
+]
+},
+{
+"text": "authMiddleware.ts에 토큰 만료 체크 로직이 없네. exp 클레임 확인해서 만료됐으면 401 반환하는 미들웨어로 만들어줘. 기존 라우터 코드 안 건드려.",
+"inputs": [
+"authMiddleware.ts"
+],
+"outputs": []
+},
+{
+"text": "전체 프로젝트 파일트리 doc/ 디렉토리에 ARCHITECTURE.md로 문서화해줘. 모듈 구조, 데이터 흐름, 외부 의존성 세 파트로 나눠서 작성해.",
+"inputs": [],
+"outputs": [
+"ARCHITECTURE.md"
+]
+}
+]

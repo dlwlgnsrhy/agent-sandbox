@@ -1,0 +1,480 @@
+[
+{
+"text": "api_server.py에서 하드코딩된 DB 비밀번호环境变量로 빼줘. .env.example도 같이 만들어.",
+"inputs": [
+"api_server.py"
+],
+"outputs": [
+".env.example"
+]
+},
+{
+"text": "sales_data.csv 정리해서 chart.png 그려줘 막대그래프로요",
+"inputs": [
+"sales_data.csv"
+],
+"outputs": [
+"chart.png"
+]
+},
+{
+"text": "config.yaml看下, 포트 번호 8080→9090으로 변경하고 backup은 안 만들어도 됌",
+"inputs": [
+"config.yaml"
+],
+"outputs": []
+},
+{
+"text": "utils.py 리팩토링 좀. 중복된 validate 함수들 하나로 합쳐줘.",
+"inputs": [
+"utils.py"
+],
+"outputs": []
+},
+{
+"text": "README.md에 설치 가이드 섹션 추가해줘. node_modules 없어도 괜찮아.",
+"inputs": [
+"README.md"
+],
+"outputs": []
+},
+{
+"text": "npm run build 시 나오는 error.log 분석해서 BUG_REPORT.md 작성해줘",
+"inputs": [
+"error.log"
+],
+"outputs": [
+"BUG_REPORT.md"
+]
+},
+{
+"text": "users.xlsx에서 이름 컬럼만 뽑아서 names_only.csv로 내보내",
+"inputs": [
+"users.xlsx"
+],
+"outputs": [
+"names_only.csv"
+]
+},
+{
+"text": "migration_003.sql 실행 순서 검토 좀. 트랜잭션 범위 이상한 것 같아.",
+"inputs": [
+"migration_003.sql"
+],
+"outputs": []
+},
+{
+"text": "components/Table.tsx — prop drilling 제거하고 context로 리팩터링해. 타입 정의도 types.ts로 분리.",
+"inputs": [
+"components/Table.tsx"
+],
+"outputs": [
+"types.ts"
+]
+},
+{
+"text": "로그인 API 응답 스펙을 auth_spec.json으로 문서화해줘. 현재 코드 기반이니까 api_server.py 참고.",
+"inputs": [
+"api_server.py"
+],
+"outputs": [
+"auth_spec.json"
+]
+},
+{
+"text": "package.json 보고 의존성 정리해. 안 쓰는 거 제거하고 버전도 최신으로.",
+"inputs": [
+"package.json"
+],
+"outputs": []
+},
+{
+"text": "data/raw_events.log 파싱해서 parsed_events.json 만들어. 타임스탬프 ISO 8601로 통일.",
+"inputs": [
+"data/raw_events.log"
+],
+"outputs": [
+"parsed_events.json"
+]
+},
+{
+"text": "Dockerfile 최적화 좀. 레이어 캐싱 활용하고 이미지도 slim으로.",
+"inputs": [
+"Dockerfile"
+],
+"outputs": []
+},
+{
+"text": "TODO: schema.sql에 인덱스 추가해줘. user_id, created_at 컬럼에.",
+"inputs": [
+"schema.sql"
+],
+"outputs": []
+},
+{
+"text": "settings.json이랑 .vscode/launch.json 동기화 맞춰줘. 포맷터 설정도 통일.",
+"inputs": [
+"settings.json",
+".vscode/launch.json"
+],
+"outputs": []
+},
+{
+"text": "orders.csv에서 cancelled 상태 행 제외하고 active_orders.csv로 저장",
+"inputs": [
+"orders.csv"
+],
+"outputs": [
+"active_orders.csv"
+]
+},
+{
+"text": "테스트 커버리지 올려보자. auth.py에 단위테스트 추가하고 coverage_report.md 생성해줘.",
+"inputs": [
+"auth.py"
+],
+"outputs": [
+"coverage_report.md"
+]
+},
+{
+"text": "docker-compose.yaml 서비스 간 네트워크 격리 설정 넣어줘. 현재 프론트엔드-백엔드 동일 네트워크인 거 좀.",
+"inputs": [
+"docker-compose.yaml"
+],
+"outputs": []
+},
+{
+"text": "CHANGELOG.md 작성. v1.2.0부터 v1.3.0까지 git log 기반이야.",
+"inputs": [],
+"outputs": [
+"CHANGELOG.md"
+]
+},
+{
+"text": "seed_data.py 실행하면 users.xlsx에 가짜 데이터 100건 넣어. 이름, 이메일, 가입일 포함.",
+"inputs": [
+"seed_data.py"
+],
+"outputs": [
+"users.xlsx"
+]
+},
+{
+"text": "routes/index.ts 파일 순환참조 해결해줘. 순환하는 모듈 목록은 아래 분석 결과 참고.",
+"inputs": [
+"routes/index.ts"
+],
+"outputs": []
+},
+{
+"text": "이 json 스키마validate.py로 검증 스크립트 짜줘. 스키마 파일은 schemas/user.json 있어.",
+"inputs": [
+"schemas/user.json"
+],
+"outputs": [
+"validate.py"
+]
+},
+{
+"text": "pipeline.log에서 에러 3건만 골라서 error_summary.txt로 뽑아줘",
+"inputs": [
+"pipeline.log"
+],
+"outputs": [
+"error_summary.txt"
+]
+},
+{
+"text": ".github/workflows/ci.yaml에 스테이징 배포 단계 추가. main 브랜치 push 시에만 실행.",
+"inputs": [
+".github/workflows/ci.yaml"
+],
+"outputs": []
+},
+{
+"text": "Query 좀 리팩토링. analytics_queries.sql에 풀스캔 나가는 거 INDX로 바꿔.",
+"inputs": [
+"analytics_queries.sql"
+],
+"outputs": []
+},
+{
+"text": "deploy_notes.txt 보고 배포 체크리스트 만들어. CHECKLIST.md로.",
+"inputs": [
+"deploy_notes.txt"
+],
+"outputs": [
+"CHECKLIST.md"
+]
+},
+{
+"text": "handlers/auth.py - 미들웨어 체인 순서 버그 있어. 토큰 검증 전에 로그 붙고 있음. 고쳐줘.",
+"inputs": [
+"handlers/auth.py"
+],
+"outputs": []
+},
+{
+"text": "inventory.json 읽어서 저 stocking_qty 0인 아이템만 low_stock_report.xlsx로",
+"inputs": [
+"inventory.json"
+],
+"outputs": [
+"low_stock_report.xlsx"
+]
+},
+{
+"text": "tsconfig.json 옵션 검토. strict 모드 켜면 타입에러 몇 개 날 건데 목록 뽑아줘 type_errors.txt로",
+"inputs": [
+"tsconfig.json"
+],
+"outputs": [
+"type_errors.txt"
+]
+},
+{
+"text": "init.sql에 FK 제약 추가하고, ERD 다이어그램 mermaid 문법으로 docs/erd.md 생성해줘",
+"inputs": [
+"init.sql"
+],
+"outputs": [
+"docs/erd.md"
+]
+},
+{
+"text": "api_server.py 실행해보고 포트 바인딩 오류 나면 고쳐줘",
+"inputs": [
+"api_server.py"
+],
+"outputs": []
+},
+{
+"text": "results.csv에 마지막 컬럼으로 total_score 추가해줘. 기존 값 기준 합산이야.",
+"inputs": [
+"results.csv"
+],
+"outputs": []
+},
+{
+"text": "로그인 실패 로그 분석해서 summary.md 만들어. patterns.log 참고하면 돼.",
+"inputs": [
+"patterns.log"
+],
+"outputs": [
+"summary.md"
+]
+},
+{
+"text": "deploy.yaml 파일 봐. env 섹션에 STAGE=prod 누락된 거 추가하고 validate 돌려봐",
+"inputs": [
+"deploy.yaml"
+],
+"outputs": []
+},
+{
+"text": "스펙 정리 좀. requirements.txt 읽고 clean_spec.md로 뽑아내줘. 불릿 포인트로.",
+"inputs": [
+"requirements.txt"
+],
+"outputs": [
+"clean_spec.md"
+]
+},
+{
+"text": "schema.sql 없으면 CREATE TABLE users 쿼리 새로 짜. 있으면 id 타입 INTEGER에서 BIGINT로 변경.",
+"inputs": [],
+"outputs": [
+"schema.sql"
+]
+},
+{
+"text": "batch_process.py 실행 결과 확인하고 timing.json에 소요 시간 기록해줘",
+"inputs": [
+"batch_process.py"
+],
+"outputs": [
+"timing.json"
+]
+},
+{
+"text": "settings.json에 debug_mode: false 추가하고, 형식 검증 스크립트 validate_config.py 만들어서 통과하는지 확인",
+"inputs": [
+"settings.json"
+],
+"outputs": [
+"validate_config.py"
+]
+},
+{
+"text": "dashboard.ts 리팩터링 좀. any 타입 다 제거하고 proper interface 넣어줘",
+"inputs": [
+"dashboard.ts"
+],
+"outputs": []
+},
+{
+"text": "inventory.xlsx 시트2 보고, 재고 0인 항목만 filtered.csv로 분리해줘",
+"inputs": [
+"inventory.xlsx"
+],
+"outputs": [
+"filtered.csv"
+]
+},
+{
+"text": "커밋 메시지 초안 작성해줘. diff.txt 보고 conventional commits 형식으로 CHANGELOG_DRAFT.md에",
+"inputs": [
+"diff.txt"
+],
+"outputs": [
+"CHANGELOG_DRAFT.md"
+]
+},
+{
+"text": "main.py 실행하면 안 되는데? traceback.txt 확인하고 원인 찾아서 수정 후 재실행해봐",
+"inputs": [
+"main.py",
+"traceback.txt"
+],
+"outputs": []
+},
+{
+"text": "config.yaml을 JSON으로 변환하는 converter.py 작성하고, 변환된 config.json도 생성해줘",
+"inputs": [
+"config.yaml"
+],
+"outputs": [
+"converter.py",
+"config.json"
+]
+},
+{
+"text": "테스트 커버리지 리포트 봐줘. coverage.log 읽고 uncovered.md에 안 잡힌 함수 목록 정리",
+"inputs": [
+"coverage.log"
+],
+"outputs": [
+"uncovered.md"
+]
+},
+{
+"text": "users.csv 인코딩 utf-8로 변환하고 BOM 제거해줘. 같은 파일 덮어써.",
+"inputs": [
+"users.csv"
+],
+"outputs": []
+},
+{
+"text": "pipeline.py 없으면 간단한 ETL 스크립트 새로 만들어. input.csv 읽어서 output.json 저장하는 구조로.",
+"inputs": [
+"input.csv"
+],
+"outputs": [
+"pipeline.py",
+"output.json"
+]
+},
+{
+"text": "package.json 의존성 감사 실행해줘. 보안 취약점 있으면 audit_report.md에 정리하고",
+"inputs": [
+"package.json"
+],
+"outputs": [
+"audit_report.md"
+]
+},
+{
+"text": "이거 봐줘 — utils.ts에서 export 안 되는 함수 있어. 고친 다음 tsc 돌려서 에러 없는지 확인",
+"inputs": [
+"utils.ts"
+],
+"outputs": []
+},
+{
+"text": "meeting_notes.txt를action_items.md로 변환해. 할 일, 담당자, 마감일 표形式으로",
+"inputs": [
+"meeting_notes.txt"
+],
+"outputs": [
+"action_items.md"
+]
+},
+{
+"text": "migrate_v2.sql 작성해서 기존 schema.sql 기반 Alter문 뽑아내줘. 롤백 쿼리도 맨 아래에.",
+"inputs": [
+"schema.sql"
+],
+"outputs": [
+"migrate_v2.sql"
+]
+},
+{
+"text": "서버 기동 스크립트 start.sh 만들어. api_server.py를 background로 띄우고 health check 요청 넣는거야",
+"inputs": [
+"api_server.py"
+],
+"outputs": [
+"start.sh"
+]
+},
+{
+"text": "error_log.txt에서 500번대 응답만 추출해서 errors_500.log로 저장. 중복 제거하고.",
+"inputs": [
+"error_log.txt"
+],
+"outputs": [
+"errors_500.log"
+]
+},
+{
+"text": "orders.xlsx 데이터 정제 좀. 날짜 컬럼 ISO 8601로 통일하고 cleaned_orders.xlsx로 내보내줘",
+"inputs": [
+"orders.xlsx"
+],
+"outputs": [
+"cleaned_orders.xlsx"
+]
+},
+{
+"text": "docker-compose.yaml 작성해줘. postgres, redis, 앱 세 서비스. 앱은 api_server.py 가리켜.",
+"inputs": [
+"api_server.py"
+],
+"outputs": [
+"docker-compose.yaml"
+]
+},
+{
+"text": "테스트 데이터 생성해줘. generate_fixtures.py 만들어서 users.csv에 샘플 100행 넣고 확인",
+"inputs": [],
+"outputs": [
+"generate_fixtures.py",
+"users.csv"
+]
+},
+{
+"text": "아 이거 봐. handler.ts에서 null 체크 빠졌을걸. 수정하고 handler.test.ts 실행해봐",
+"inputs": [
+"handler.ts",
+"handler.test.ts"
+],
+"outputs": []
+},
+{
+"text": "프로젝트 구조 문서화 좀. 디렉토리 트리 보고 ARCHITECTURE.md 새로 작성",
+"inputs": [],
+"outputs": [
+"ARCHITECTURE.md"
+]
+},
+{
+"text": "queries.sql에 느린 쿼리 3개identified하면 index_optimization.sql에 CREATE INDEX 문 추가해줘",
+"inputs": [
+"queries.sql"
+],
+"outputs": [
+"index_optimization.sql"
+]
+}
+]
