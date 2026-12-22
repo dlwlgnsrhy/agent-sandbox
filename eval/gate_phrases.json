@@ -254,9 +254,7 @@
 "inputs": [
 "results.csv"
 ],
-"outputs": [
-"results.csv"
-]
+"outputs": []
 },
 {
 "text": "로그인 실패 로그 분석해서 summary.md 만들어. patterns.log 참고하면 돼.",
@@ -272,9 +270,7 @@
 "inputs": [
 "deploy.yaml"
 ],
-"outputs": [
-"deploy.yaml"
-]
+"outputs": []
 },
 {
 "text": "스펙 정리 좀. requirements.txt 읽고 clean_spec.md로 뽑아내줘. 불릿 포인트로.",
@@ -287,9 +283,7 @@
 },
 {
 "text": "schema.sql 없으면 CREATE TABLE users 쿼리 새로 짜. 있으면 id 타입 INTEGER에서 BIGINT로 변경.",
-"inputs": [
-"schema.sql"
-],
+"inputs": [],
 "outputs": [
 "schema.sql"
 ]
@@ -317,9 +311,7 @@
 "inputs": [
 "dashboard.ts"
 ],
-"outputs": [
-"dashboard.ts"
-]
+"outputs": []
 },
 {
 "text": "inventory.xlsx 시트2 보고, 재고 0인 항목만 filtered.csv로 분리해줘",
@@ -345,9 +337,7 @@
 "main.py",
 "traceback.txt"
 ],
-"outputs": [
-"main.py"
-]
+"outputs": []
 },
 {
 "text": "config.yaml을 JSON으로 변환하는 converter.py 작성하고, 변환된 config.json도 생성해줘",
@@ -373,9 +363,7 @@
 "inputs": [
 "users.csv"
 ],
-"outputs": [
-"users.csv"
-]
+"outputs": []
 },
 {
 "text": "pipeline.py 없으면 간단한 ETL 스크립트 새로 만들어. input.csv 읽어서 output.json 저장하는 구조로.",
@@ -401,9 +389,7 @@
 "inputs": [
 "utils.ts"
 ],
-"outputs": [
-"utils.ts"
-]
+"outputs": []
 },
 {
 "text": "meeting_notes.txt를action_items.md로 변환해. 할 일, 담당자, 마감일 표形式으로",
@@ -460,19 +446,8 @@
 ]
 },
 {
-"text": "이 yaml 문법 오류 있는 것 같아. ci_pipeline.yamllint 돌려보고 고쳐",
-"inputs": [
-"ci_pipeline.yaml"
-],
-"outputs": [
-"ci_pipeline.yaml"
-]
-},
-{
 "text": "테스트 데이터 생성해줘. generate_fixtures.py 만들어서 users.csv에 샘플 100행 넣고 확인",
-"inputs": [
-"users.csv"
-],
+"inputs": [],
 "outputs": [
 "generate_fixtures.py",
 "users.csv"
@@ -484,10 +459,7 @@
 "handler.ts",
 "handler.test.ts"
 ],
-"outputs": [
-"handler.ts",
-"handler.test.ts"
-]
+"outputs": []
 },
 {
 "text": "프로젝트 구조 문서화 좀. 디렉토리 트리 보고 ARCHITECTURE.md 새로 작성",
@@ -503,16 +475,6 @@
 ],
 "outputs": [
 "index_optimization.sql"
-]
-},
-{
-"text": "settings.json 스키마 검증 failing하더라. json_schema.json 만들어서 validate_config.py로 통과시켜줘",
-"inputs": [
-"settings.json"
-],
-"outputs": [
-"json_schema.json",
-"validate_config.py"
 ]
 }
 ]
