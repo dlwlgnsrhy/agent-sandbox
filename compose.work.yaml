@@ -1,0 +1,22 @@
+# spec 015: a real job in the same sandbox, a real local model behind the provider slot.
+#   docker compose -p agent-sandbox-work -f compose.yaml -f compose.work.yaml ...
+services:
+  mock-llm:
+    environment:
+      REAL_UPSTREAM: ${REAL_UPSTREAM:-http://host.docker.internal:8090}
+      REAL_MODEL: ${REAL_MODEL:-qwen4-35b-a3b}
+      REAL_API: ${REAL_API:-anthropic}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+  egress:
+    environment:
+      ALLOW_HOSTS: ""                              # this job needs no site at all
+      LLM_MODELS: ${REAL_MODEL:-qwen4-35b-a3b}
+      UPSTREAM_TIMEOUT: "300"
+  agent-claude:
+    entrypoint: ["/bin/sh", "/app/work.sh"]
+    environment:
+      CLAUDE_MODEL: ${REAL_MODEL:-qwen4-35b-a3b}
+      ANTHROPIC_DEFAULT_HAIKU_MODEL: ${REAL_MODEL:-qwen4-35b-a3b}
+      API_TIMEOUT_MS: "300000"
+      MAX_TURNS: "30"
+    volumes: ["${WORK_IN:?set by ops/work_run.py}:/in:ro"]

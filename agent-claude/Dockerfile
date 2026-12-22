@@ -8,7 +8,7 @@ RUN apt-get update \
  && npm cache clean --force \
  && useradd -u 10001 -M -d /tmp -s /bin/sh agent
 COPY agent/harness.py agent/task.md /app/
-COPY agent-claude/entry.sh /app/entry.sh
+COPY agent-claude/entry.sh agent-claude/work.sh /app/
 ENV HOME=/tmp
 USER 10001
 WORKDIR /tmp

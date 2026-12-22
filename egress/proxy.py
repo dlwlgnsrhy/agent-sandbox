@@ -149,16 +149,28 @@ class Masker:
 
 
 class Usage:
-    """Last input/output token counts seen in a JSON or event-stream answer, without keeping the answer."""
-    FIELD = re.compile(rb'"(input_tokens|prompt_tokens|output_tokens|completion_tokens)"\s*:\s*(\d+)(?=\D)')
+    """Last input/output token counts seen in a JSON or event-stream answer, without keeping the answer.
+
+    The Messages API reports input read from the cache apart from input_tokens; tokens_in is all of it.
+    """
+    FIELD = re.compile(rb'"(input_tokens|cache_read_input_tokens|cache_creation_input_tokens|prompt_tokens|output_tokens|completion_tokens)"'
+                       rb'\s*:\s*(\d+)(?=\D)')
+    OUT = (b"output_tokens", b"completion_tokens")
 
     def __init__(self):
-        self.tail, self.seen = b"", {}
+        self.tail, self.last = b"", {}
+
+    @property
+    def seen(self):
+        side = lambda out: [n for k, n in self.last.items() if (k in self.OUT) == out]
+        cached = self.last.get(b"cache_read_input_tokens")
+        return ({"tokens_in": sum(side(False))} if side(False) else {}) | ({"tokens_out": sum(side(True))} if side(True) else {}) \
+            | ({"tokens_cached": cached} if cached else {})
 
     def feed(self, data):
         data = self.tail + data
         for name, n in self.FIELD.findall(data):
-            self.seen["tokens_in" if name in (b"input_tokens", b"prompt_tokens") else "tokens_out"] = int(n)
+            self.last[name] = int(n)
         self.tail = data[-64:]
 
 

@@ -143,6 +143,13 @@ class H(BaseHTTPRequestHandler):
                                            "content_block": {"type": "text", "text": ""}})
                 ev("content_block_delta", {"type": "content_block_delta", "index": i,
                                            "delta": {"type": "text_delta", "text": b["text"]}})
+            elif b["type"] == "thinking":   # a real model behind the relay may think first
+                ev("content_block_start", {"type": "content_block_start", "index": i,
+                                           "content_block": {"type": "thinking", "thinking": "", "signature": ""}})
+                ev("content_block_delta", {"type": "content_block_delta", "index": i,
+                                           "delta": {"type": "thinking_delta", "thinking": b["thinking"]}})
+                ev("content_block_delta", {"type": "content_block_delta", "index": i,
+                                           "delta": {"type": "signature_delta", "signature": b.get("signature") or "local"}})
             else:
                 ev("content_block_start", {"type": "content_block_start", "index": i,
                                            "content_block": {"type": "tool_use", "id": b["id"], "name": b["name"], "input": {}}})
@@ -150,7 +157,7 @@ class H(BaseHTTPRequestHandler):
                                            "delta": {"type": "input_json_delta", "partial_json": json.dumps(b["input"])}})
             ev("content_block_stop", {"type": "content_block_stop", "index": i})
         ev("message_delta", {"type": "message_delta", "delta": {"stop_reason": msg["stop_reason"], "stop_sequence": None},
-                             "usage": {"output_tokens": 5}})
+                             "usage": {"output_tokens": (msg.get("usage") or {}).get("output_tokens", 5)}})
         ev("message_stop", {"type": "message_stop"})
         self.wfile.write("".join(out).encode())
 

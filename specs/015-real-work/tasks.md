@@ -1,0 +1,6 @@
+- [x] T001 `mock/llm.py`: 실제 모델이 알려 준 출력 토큰을 스트림에도 그대로(지금은 5로 고정)
+- [x] T002 `agent-claude/work.sh`, `compose.work.yaml`
+- [x] T003 `ops/jobs/posting/task.md`·`check.py`, 판정 시험 `tests/test_work.py`(도커 없이)
+- [x] T004 `ops/work_run.py`: 실행·밖에서 다시 판정·원장
+- [x] T005 `ops/report.py`: '시험'·'실제 일' 두 줄
+- [ ] T006 001·004 시험 그대로 통과, 실제 공고로 한 바퀴

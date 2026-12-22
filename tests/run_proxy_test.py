@@ -68,7 +68,7 @@ class Upstream(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "text/event-stream")
             self.send_header("Transfer-Encoding", "chunked")
             self.end_headers()
-            self._chunk(b'data: {"type":"message_start","message":{"usage":{"input_tokens":120,"output_tokens":1}}}\n\n')
+            self._chunk(b'data: {"type":"message_start","message":{"usage":{"input_tokens":20,"cache_read_input_tokens":100,"cache_creation_input_tokens":0,"output_tokens":1}}}\n\n')
             time.sleep(1.2)
             self._chunk(b'data: {"type":"message_delta","usage":{"output_tokens":34}}\n\n')
             return self.wfile.write(b"0\r\n\r\n")

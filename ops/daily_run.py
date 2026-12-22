@@ -117,7 +117,7 @@ def main():
                 f.write(json.dumps(row, ensure_ascii=False) + "\n")
             print(json.dumps(row, ensure_ascii=False))
     from report import build  # same folder
-    print(build(LEDGER, os.path.join(ROOT, "ops", "report.html")))
+    print(build())
 
 
 if __name__ == "__main__":

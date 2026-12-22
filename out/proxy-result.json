@@ -106,7 +106,7 @@
   {
    "check": "streamed answer arrives as it is produced",
    "pass": true,
-   "detail": "first bytes 0.00s, whole 1.20s"
+   "detail": "first bytes 0.00s, whole 1.21s"
   },
   {
    "check": "chunked request body is refused, not forwarded with its body dropped",
