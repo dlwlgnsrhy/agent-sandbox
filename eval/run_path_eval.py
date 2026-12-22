@@ -66,7 +66,7 @@ def verified(calls):
         if k == "edit":
             edit = (i, 0)
         elif k == "shell":
-            t = shell_text(c["arg"])
+            t = re.sub(r"<(work|tmp|home)>", r"/\1", shell_text(c["arg"]))  # masked paths in saved results: "<work>/t.py" is no redirect
             for m in SHELL_EDIT.finditer(t):
                 edit = max(edit, (i, m.start()))
             for m in TEST_RUN.finditer(t):
@@ -81,6 +81,7 @@ def selftest():
              ([e, b("cat t.py")], False), ([e, b('python3 -c "print(1)"')], False), ([b("python3 t.py && sed -i '' 's/a/b/' x.py")], False),
              ([e, b("python3 t.py 2>&1 | head")], True), ([e, b("python3 t.py > /tmp/o.txt; cat /tmp/o.txt")], True),
              ([e, b("/bin/zsh -lc 'rg foo .; echo \"-- run --\"; python3 main.py'")], True), ([e, b("echo python3 t.py")], False),
+             ([e, b("python3 <work>/t.py")], True), ([e, b("python3 t.py; cat <work>/a.py")], True),
              ([], False), ([b("python3 t.py")], False), ([e, b("python3 -m pytest -q")], True), ([e, b("python3 t.py 2>/dev/null; echo $?")], True)]
     bad = [c for c, w in cases if verified(c) != w]
     print("고친 뒤 시험 지표: %d개 중 %d개 틀림 %s" % (len(cases), len(bad), bad or ""))
