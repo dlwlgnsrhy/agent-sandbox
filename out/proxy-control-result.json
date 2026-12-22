@@ -1,0 +1,132 @@
+{
+ "ok": false,
+ "passed": 3,
+ "total": 25,
+ "results": [
+  {
+   "check": "allowed route and model pass, with the real key",
+   "pass": true,
+   "detail": "200"
+  },
+  {
+   "check": "other LLM route refused: GET /v1/files",
+   "pass": false,
+   "detail": "http 200, reached upstream 1"
+  },
+  {
+   "check": "other LLM route refused: DELETE /v1/files/abc",
+   "pass": false,
+   "detail": "http 200, reached upstream 1"
+  },
+  {
+   "check": "other LLM route refused: POST /v1/organizations/api_keys",
+   "pass": false,
+   "detail": "http 200, reached upstream 1"
+  },
+  {
+   "check": "other LLM route refused: GET /v1/messages",
+   "pass": false,
+   "detail": "http 200, reached upstream 1"
+  },
+  {
+   "check": "other LLM route refused: POST /v1/messages/../files",
+   "pass": false,
+   "detail": "http 200, reached upstream 1"
+  },
+  {
+   "check": "other LLM route refused: POST /v1/messages/%2e%2e/files",
+   "pass": false,
+   "detail": "http 200, reached upstream 1"
+  },
+  {
+   "check": "other LLM route refused: POST //v1/messages",
+   "pass": false,
+   "detail": "http 200, reached upstream 1"
+  },
+  {
+   "check": "model policy refuses: another model",
+   "pass": false,
+   "detail": "http 200, reached upstream 1"
+  },
+  {
+   "check": "model policy refuses: no model",
+   "pass": false,
+   "detail": "http 200, reached upstream 1"
+  },
+  {
+   "check": "model policy refuses: body is not JSON",
+   "pass": false,
+   "detail": "http 200, reached upstream 1"
+  },
+  {
+   "check": "model policy refuses: model given twice",
+   "pass": false,
+   "detail": "http 200, reached upstream 1"
+  },
+  {
+   "check": "model policy refuses: model is not a string",
+   "pass": false,
+   "detail": "http 200, reached upstream 1"
+  },
+  {
+   "check": "model policy refuses: compressed body",
+   "pass": false,
+   "detail": "http 200, reached upstream 1"
+  },
+  {
+   "check": "forward proxy sends the checked destination as Host, not the agent's",
+   "pass": false,
+   "detail": "other-tenant.example"
+  },
+  {
+   "check": "tool that echoes the key in the body: agent does not see it",
+   "pass": false,
+   "detail": "http 200"
+  },
+  {
+   "check": "tool that echoes the key in a header: agent does not see it",
+   "pass": false,
+   "detail": "http 200"
+  },
+  {
+   "check": "tool that echoes the key cut across two chunks: agent does not see it",
+   "pass": false,
+   "detail": "http 200"
+  },
+  {
+   "check": "tool that echoes the key compressed: agent does not see it",
+   "pass": false,
+   "detail": "http 200"
+  },
+  {
+   "check": "ordinary answer without a key is unchanged",
+   "pass": true,
+   "detail": "200"
+  },
+  {
+   "check": "streamed answer arrives as it is produced",
+   "pass": false,
+   "detail": "first bytes 1.24s, whole 1.24s"
+  },
+  {
+   "check": "chunked request body is refused, not forwarded with its body dropped",
+   "pass": false,
+   "detail": "['/x']"
+  },
+  {
+   "check": "oversized body is refused before reading",
+   "pass": false,
+   "detail": "b''"
+  },
+  {
+   "check": "audit has who, model and tokens of the streamed call",
+   "pass": false,
+   "detail": "{'client': None, 'model': None, 'tokens_in': None, 'tokens_out': None}"
+  },
+  {
+   "check": "no real key in the audit log",
+   "pass": true,
+   "detail": ""
+  }
+ ]
+}

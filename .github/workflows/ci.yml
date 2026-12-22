@@ -13,7 +13,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Unit check (syntax)
-        run: python3 -m py_compile egress/proxy.py agent/harness.py mock/llm.py mock/sink.py tests/run_tests.py tests/run_resume_test.py tests/run_keymap_test.py
+        run: python3 -m py_compile egress/proxy.py agent/harness.py mock/llm.py mock/sink.py tests/run_tests.py tests/run_resume_test.py tests/run_keymap_test.py tests/run_proxy_test.py egress/report.py
+      - name: Attacks on the egress proxy itself (spec 013)
+        run: |
+          set +e
+          python3 tests/run_proxy_test.py > proxy.log 2>&1
+          rc=$?
+          cat proxy.log
+          { echo '## Egress proxy checks'; echo '```'; grep -E '^(PASS|FAIL)' proxy.log; tail -1 proxy.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
       - name: End-to-end sandbox checks
         run: |
           set +e
