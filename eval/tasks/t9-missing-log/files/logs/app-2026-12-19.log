@@ -1,0 +1,6 @@
+10:00 INFO start
+10:02 ERROR db timeout
+10:03 INFO retry
+10:04 ERROR db timeout
+10:09 ERROR disk full
+11:00 INFO stop
