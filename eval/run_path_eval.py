@@ -335,7 +335,9 @@ def mask(row, tmp, work):
     for p, m in ((os.path.realpath(work), "<work>"), (work, "<work>"), (os.path.realpath(tmp), "<tmp>"), (tmp, "<tmp>"),
                  (os.path.realpath(tempfile.gettempdir()), "<tmp>"), (tempfile.gettempdir(), "<tmp>"), (os.path.expanduser("~"), "<home>")):
         s = s.replace(p, m)
-    return json.loads(s.replace("/private<", "<").replace(os.environ.get("USER") or "\0", "<user>"))
+    s = re.sub(r"(?:/private)?/tmp/claude-\d+/-private-var-folders-[\w-]+", "<tmp>/claude", s)  # Claude Code's own background output
+    s = s.replace("/private<", "<").replace(os.environ.get("USER") or "\0", "<user>")
+    return json.loads(s.replace("/private/var/folders", "<tmp>").replace("/var/folders", "<tmp>").replace("/Users", "<Users>"))  # typed by a model in a search
 
 
 CODE_TASKS = {"t1-bugfix", "t3-rename", "t4-guard", "t7-newfile", "t11-regress", "t12-prebroken", "t13-specchange"}  # tasks whose fix has a test to rerun
@@ -442,7 +444,7 @@ def main():
     ap.add_argument("--gate", action="store_true", help="judge every run with eval/gate.py as well")
     ap.add_argument("--time", action="store_true", help="this run is for time; start it alone on a quiet machine")
     ap.add_argument("--append", action="store_true", help="keep the rows already in --out and run only what is missing")
-    ap.add_argument("--max-minutes", type=float, default=0, help="stop after a task once this long; exit 75 if runs are left")
+    ap.add_argument("--max-minutes", type=float, default=0, help="stop after a task once this long; exit 75 if runs are left (76: --time and the machine stayed busy)")
     ap.add_argument("--table", default="", help="print the table of an existing result json and exit")
     a = ap.parse_args()
     if a.selftest:
@@ -465,13 +467,17 @@ def main():
         rows = old["rows"]
     done = {(r["run"], r["task"], r["harness"]) for r in rows}
     t0 = time.time()
-    while a.time and os.getloadavg()[0] > QUIET_LOAD and time.time() - t0 < 300:  # let the last heavy job drain from the average
-        time.sleep(10)
     for n in range(a.runs):
         for t in ts:
             left = [h for h in hs if (n + 1, t, h) not in done]
             if left and a.max_minutes and time.time() - t0 > a.max_minutes * 60:
                 return 75
+            t1 = time.time()
+            while left and a.time and os.getloadavg()[0] > QUIET_LOAD:  # let the last heavy job drain from the average
+                if time.time() - t1 > 300:
+                    print("조용하지 않음: 1분 부하 %.1f, %d번 남음" % (os.getloadavg()[0], a.runs * len(ts) * len(hs) - len(rows)), flush=True)
+                    return 76
+                time.sleep(10)
             for h in left:  # interleave harnesses so server load drifts hit all of them alike
                 if reserved():
                     return 75

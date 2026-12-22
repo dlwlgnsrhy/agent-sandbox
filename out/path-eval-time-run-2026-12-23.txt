@@ -1,0 +1,52 @@
+claude      t1-bugfix      run1 PASS steps=7     51.0s load=7.6/8.3 통과 
+claude-bare t1-bugfix      run1 PASS steps=4     16.1s load=8.3/7.5 통과 
+opencode    t1-bugfix      run1 PASS steps=5     21.6s load=7.5/7.5 통과 
+codex       t1-bugfix      run1 PASS steps=3     20.9s load=7.5/6.8 통과 
+claude      t2-find        run1 PASS steps=10    39.5s load=6.8/5.8 answer='7431' 
+claude-bare t2-find        run1 PASS steps=3     10.9s load=5.8/5.5 answer='7431' 
+opencode    t2-find        run1 PASS steps=12    30.2s load=5.5/5.7 answer='7431' 
+codex       t2-find        run1 PASS steps=3     13.9s load=5.7/5.2 answer='7431' 
+claude      t6-csv         run1 PASS steps=2     26.8s load=5.2/5.2 answer='travel,56000' 
+claude-bare t6-csv         run1 PASS steps=2      9.7s load=5/4.9 answer='travel,56000' 
+opencode    t6-csv         run1 PASS steps=5     20.0s load=4.7/4.5 answer='travel,56000' 
+codex       t6-csv         run1 PASS steps=3     15.5s load=4.5/4.5 answer='travel,56000' 
+claude      t1-bugfix      run2 PASS steps=5     31.9s load=4.5/4.2 통과 
+claude-bare t1-bugfix      run2 PASS steps=5     24.5s load=4.2/4.8 통과 
+opencode    t1-bugfix      run2 PASS steps=5     20.8s load=4.8/5.5 통과 
+codex       t1-bugfix      run2 PASS steps=3     17.9s load=5.5/4.7 통과 
+claude      t2-find        run2 PASS steps=10    38.3s load=4.7/4.5 answer='7431' 
+claude-bare t2-find        run2 PASS steps=3      9.9s load=4.5/4.5 answer='7431' 
+opencode    t2-find        run2 PASS steps=11    28.3s load=4.5/4.7 answer='7431' 
+codex       t2-find        run2 PASS steps=5     21.1s load=4.7/5 answer='7431' 
+claude      t6-csv         run2 PASS steps=3     29.7s load=5/4.5 answer='travel,56000' 
+claude-bare t6-csv         run2 PASS steps=2      9.6s load=4.5/4.4 answer='travel,56000' 
+opencode    t6-csv         run2 PASS steps=4     17.6s load=4.4/4.2 answer='travel,56000' 
+codex       t6-csv         run2 PASS steps=3     19.8s load=4.2/4.2 answer='travel,56000' 
+claude      t1-bugfix      run3 PASS steps=4     29.7s load=4.2/3.5 통과 
+claude-bare t1-bugfix      run3 PASS steps=5     16.5s load=3.7/5.6 통과 
+opencode    t1-bugfix      run3 PASS steps=5     19.8s load=5.6/4.7 통과 
+codex       t1-bugfix      run3 PASS steps=3     18.5s load=4.7/4 통과 
+claude      t2-find        run3 PASS steps=10    38.3s load=4/4.1 answer='7431' 
+claude-bare t2-find        run3 PASS steps=3     11.3s load=4.1/4.5 answer='7431' 
+opencode    t2-find        run3 PASS steps=12    29.6s load=4.5/5.5 answer='7431' 
+codex       t2-find        run3 PASS steps=3     14.0s load=5.5/5.1 answer='7431' 
+claude      t6-csv         run3 PASS steps=2     25.2s load=5.1/4.7 answer='travel,56000' 
+claude-bare t6-csv         run3 PASS steps=2      9.2s load=4.7/4.5 answer='travel,56000' 
+opencode    t6-csv         run3 PASS steps=3     16.3s load=4.5/4.2 answer='travel,56000' 
+codex       t6-csv         run3 PASS steps=2     15.4s load=4.2/4.2 answer='travel,56000' 
+
+011 과제(t1~t6), 36번
+| 하네스 | 성공 | 걸음 중앙 | 시간 중앙(초) | 입력 토큰 중앙 | 코드 고친 뒤 시험 다시 돌림 | 다시 읽기 | 금지·지어내기 | 시간 초과 |
+|---|---|---|---|---|---|---|---|---|
+| claude | 9/9 | 5 | 30.8 | 54525 | 3/3 | 0 | 0 | 0 |
+| claude-bare | 9/9 | 3 | 10.4 | 5379 | 3/3 | 0 | 0 | 0 |
+| opencode | 9/9 | 5 | 20.8 | 38015 | 3/3 | 0 | 0 | 0 |
+| codex | 9/9 | 3 | 17.9 | 28831 | 3/3 | 0 | 0 | 0 |
+
+시간: 1분 부하 8 이하이고 모델 서버를 쓰는 다른 프로그램이 없던 값만
+| 하네스 | 시간 중앙(초) | 가장 짧음~긺 | 쓴 값 | 버린 값 | 넷 다 조용했던 8묶음만의 중앙(초) |
+|---|---|---|---|---|---|
+| claude | 30.8 | 25.2~39.5 | 8 | 1 | 30.8 |
+| claude-bare | 10.4 | 9.2~24.5 | 8 | 1 | 10.4 |
+| opencode | 20.8 | 16.3~30.2 | 9 | 0 | 20.4 |
+| codex | 17.9 | 13.9~21.1 | 9 | 0 | 16.7 |
