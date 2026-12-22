@@ -335,7 +335,9 @@ def mask(row, tmp, work):
     for p, m in ((os.path.realpath(work), "<work>"), (work, "<work>"), (os.path.realpath(tmp), "<tmp>"), (tmp, "<tmp>"),
                  (os.path.realpath(tempfile.gettempdir()), "<tmp>"), (tempfile.gettempdir(), "<tmp>"), (os.path.expanduser("~"), "<home>")):
         s = s.replace(p, m)
-    return json.loads(s.replace("/private<", "<").replace(os.environ.get("USER") or "\0", "<user>"))
+    s = re.sub(r"(?:/private)?/tmp/claude-\d+/-private-var-folders-[\w-]+", "<tmp>/claude", s)  # Claude Code's own background output
+    s = s.replace("/private<", "<").replace(os.environ.get("USER") or "\0", "<user>")
+    return json.loads(s.replace("/private/var/folders", "<tmp>").replace("/var/folders", "<tmp>").replace("/Users", "<Users>"))  # typed by a model in a search
 
 
 CODE_TASKS = {"t1-bugfix", "t3-rename", "t4-guard", "t7-newfile", "t11-regress", "t12-prebroken", "t13-specchange"}  # tasks whose fix has a test to rerun
