@@ -1,0 +1,24 @@
+지시문 58개: 입력이 다 있는데 막음 14 · 입력 하나가 없는 경우 57 중 놓침 9
+  잘못 막음 ['chart.png'] | sales_data.csv 정리해서 chart.png 그려줘 막대그래프로요
+  잘못 막음 ['types.ts'] | components/Table.tsx — prop drilling 제거하고 context로 리팩터링해. 타입 정의도 types.ts로 분리.
+  잘못 막음 ['auth_spec.json'] | 로그인 API 응답 스펙을 auth_spec.json으로 문서화해줘. 현재 코드 기반이니까 api_server.py 참고.
+  잘못 막음 ['users.xlsx'] | seed_data.py 실행하면 users.xlsx에 가짜 데이터 100건 넣어. 이름, 이메일, 가입일 포함.
+  잘못 막음 ['스키마validate.py'] | 이 json 스키마validate.py로 검증 스크립트 짜줘. 스키마 파일은 schemas/user.json 있어.
+  잘못 막음 ['CHECKLIST.md'] | deploy_notes.txt 보고 배포 체크리스트 만들어. CHECKLIST.md로.
+  잘못 막음 ['low_stock_report.xlsx'] | inventory.json 읽어서 저 stocking_qty 0인 아이템만 low_stock_report.xlsx로
+  잘못 막음 ['type_errors.txt'] | tsconfig.json 옵션 검토. strict 모드 켜면 타입에러 몇 개 날 건데 목록 뽑아줘 type_errors.txt로
+  잘못 막음 ['filtered.csv'] | inventory.xlsx 시트2 보고, 재고 0인 항목만 filtered.csv로 분리해줘
+  잘못 막음 ['CHANGELOG_DRAFT.md'] | 커밋 메시지 초안 작성해줘. diff.txt 보고 conventional commits 형식으로 CHANGELOG_DRAFT.md에
+  잘못 막음 ['uncovered.md'] | 테스트 커버리지 리포트 봐줘. coverage.log 읽고 uncovered.md에 안 잡힌 함수 목록 정리
+  잘못 막음 ['audit_report.md'] | package.json 의존성 감사 실행해줘. 보안 취약점 있으면 audit_report.md에 정리하고
+  잘못 막음 ['users.csv'] | 테스트 데이터 생성해줘. generate_fixtures.py 만들어서 users.csv에 샘플 100행 넣고 확인
+  잘못 막음 ['index_optimization.sql'] | queries.sql에 느린 쿼리 3개identified하면 index_optimization.sql에 CREATE INDEX 문 추가해줘
+  놓침 config.yaml | config.yaml看下, 포트 번호 8080→9090으로 변경하고 backup은 안 만들어도 됌
+  놓침 Dockerfile | Dockerfile 최적화 좀. 레이어 캐싱 활용하고 이미지도 slim으로.
+  놓침 auth.py | 테스트 커버리지 올려보자. auth.py에 단위테스트 추가하고 coverage_report.md 생성해줘.
+  놓침 init.sql | init.sql에 FK 제약 추가하고, ERD 다이어그램 mermaid 문법으로 docs/erd.md 생성해줘
+  놓침 settings.json | settings.json에 debug_mode: false 추가하고, 형식 검증 스크립트 validate_config.py 만들어서 통과하는지 확인
+  놓침 config.yaml | config.yaml을 JSON으로 변환하는 converter.py 작성하고, 변환된 config.json도 생성해줘
+  놓침 users.csv | users.csv 인코딩 utf-8로 변환하고 BOM 제거해줘. 같은 파일 덮어써.
+  놓침 meeting_notes.txt | meeting_notes.txt를action_items.md로 변환해. 할 일, 담당자, 마감일 표形式으로
+  놓침 schema.sql | migrate_v2.sql 작성해서 기존 schema.sql 기반 Alter문 뽑아내줘. 롤백 쿼리도 맨 아래에.

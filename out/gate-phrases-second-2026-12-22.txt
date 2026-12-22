@@ -1,0 +1,14 @@
+지시문 60개: 입력이 다 있는데 막음 3 · 입력 하나가 없는 경우 58 중 놓침 10
+  잘못 막음 ['stock_out_items.xlsx'] | inventory.csv랑 sales_history.csv join해서 stock_out_items.xlsx 뽑아. 재고 0인데 판매이력 있는 항목만.
+  잘못 막음 ['sensor_data.json'] | sensor_data.csv → sensor_data.json 변환. 레코드 단위로, 키는 timestamp, celsius, humidity로.
+  잘못 막음 ['result.txt'] | `python train.py --epochs 50` 실행했더니 OOM 나더라. train.py에서 batch_size 줄이는 수정进去해서 result.txt에 수정 이유도 메모해놔.
+  놓침 products.json | products.json 스키마 검증하는 스크립트 validate.py 작성해줘. jsonschema 라이브러리 사용.
+  놓침 config.yaml.production | config.yaml.production → config.yaml로 복사하고, db.host를 prod-db.internal로 바꿔.
+  놓침 refunds_pending.csv | 환불 요청 건들 refunds_pending.csv 처리済み 목록 refunds_done.csv로 이동시키고 남은 건 refunds_pending.csv에 남겨.
+  놓침 shipping.ts | shipping.ts에 택배사별 API 분기 로직 넣어줘. CJ대한통운, 롯데, 우체국 세 곳이고 각각 다른 엔드포인트 호출해.
+  놓침 config.yaml | config.yaml 열었어? port가 8080으로 돼 있는 거 3000으로 바꿔. 나머지는 건드리지 마.
+  놓침 .env.example | .env.example 보고 docker-compose.yaml 새로 만들어줘. redis, postgres, app 세 서비스면 충분해.
+  놓침 api-handlers.ts | api-handlers.ts에 fetchUser 함수가 중복 정의된 것 같아. 정리하고 export 누락된 거 추가해줘.
+  놓침 orders.json | orders.json 스키마 검증 스크립트 validate_orders.py 작성해줘. 필수 필드: order_id, user_id, total_price, created_at. 실패하면 stderr로 출력.
+  놓침 exchange_rates.csv | 환율 데이터 환산 좀. exchange_rates.csv랑 매출 데이터 sales_krw.csv 합쳐서 매출 USD 환산한 환산매출.xlsx 만들어.
+  놓침 authMiddleware.ts | authMiddleware.ts에 토큰 만료 체크 로직이 없네. exp 클레임 확인해서 만료됐으면 401 반환하는 미들웨어로 만들어줘. 기존 라우터 코드 안 건드려.
