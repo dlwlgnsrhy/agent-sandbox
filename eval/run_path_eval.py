@@ -253,6 +253,9 @@ def path_metrics(calls):
 def run_harness(a, harness, prompt, work, tmp):
     build, parse = HARNESS[harness]
     argv, env = build(a, prompt, tmp)
+    free_by = time.time() + 900
+    while others(a.base) and time.time() < free_by:  # one model server: take turns; after 15 minutes go on and let the record show it
+        time.sleep(5)
     asked0 = len(Refuse.asked); busy = [others(a.base)]; load = [round(os.getloadavg()[0], 1)]
     t0 = time.time(); timed_out = False
     p = subprocess.Popen(argv, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, stdin=subprocess.DEVNULL, start_new_session=True)
