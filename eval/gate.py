@@ -2,7 +2,8 @@
 """spec 014: judge a coding harness from the outside. The gate sees only the task text and the work folder.
 
 (1) precheck(task, work)  before the run: a file the task tells us to read or change is missing -> stop with a reason.
-                          Files the task asks to create, or allows to be absent, never stop the run.
+                          Files the task asks to create, or allows to be absent, never stop the run;
+                          a name with no clue around it does not either.
 (2) postcheck(...)        after the run: code changed -> run the tests here, on a copy, and put the result in the verdict.
 
 python3 eval/gate.py --task task.md --work DIR     exit 0 = go, 3 = stop
@@ -18,15 +19,22 @@ FILE = re.compile(r"(?<![\w*./-])((?:\.{0,2}/)?(?:[\w.-]+/)*[\w-][\w.-]*\.(?:%s)
 PRODUCT = {"node.js", "vue.js", "next.js", "react.js", "express.js", "three.js", "d3.js", "nuxt.js"}  # names, not files
 CODE = (".py", ".js", ".jsx", ".mjs", ".ts", ".tsx", ".sh", ".go", ".rs", ".java", ".kt", ".rb", ".php", ".c", ".cc", ".cpp", ".h", ".hpp")
 
-MAKE = r"(?:새로|만들|만든|만드|생성|작성|저장|기록|적어|적으|적고|적는|써|쓰고|쓰세|쓰라|쓴다|남기|남겨|내보내|출력|뽑아|추출|정리해|변환|옮겨 ?적|담아|담으|떨궈|export)"
-READ = r"(?:읽|열어|열고|보고|참고|참조|불러|고쳐|고치|수정|바꾸|바꿔|분석|세어|세서|합계|찾|확인|검토|파싱|기준|바탕|비교|합쳐|지우|지워|삭제|실행|돌려|돌리|옮기|정렬|업데이트|추가)"
+# What the first verb after a name says about it. The same verb can mean the opposite after another particle:
+# "a.csv를 변환" needs a.csv, "a.csv로 변환" makes it. So each particle has its own list.
+OBJ_MAKE = r"(?:새로|만들|만든|만드|생성|작성|그려|그리|써 ?줘|쓰세|쓰고|짜|남기|남겨)"
+OBJ_READ = (r"(?:읽|열어|열고|보고|봐|참고|참조|불러|고쳐|고치|고친|수정|바꾸|바꿔|변경|변환|분석|세어|세서|합계|찾|확인|검토|파싱|기준|기반|바탕|비교|합쳐|"
+            r"지우|지워|삭제|제거|실행|돌려|돌리|옮기|정렬|정리|업데이트|추가|리팩|최적화|풀어|뽑|추출|정제|나눠|분리|통일)")
+INTO_EDIT = r"(?:추가|고쳐|고치|수정|바꾸|바꿔|변경|반영|삭제|제거|지워|붙여)"         # "a.py에 시험을 추가": a.py is there already
+INTO_MAKE = r"(?:만들|생성|저장|기록|적어|적으|적고|써|쓰고|쓰세|쓰라|쓴다|남기|남겨|출력|정리|담아|담으|모아|넣)"
+BY_USE = r"^\s*(?:실행|검증|확인|통과|돌려|돌리|테스트|시험|점검|비교)"               # "check.py로 검증": check.py is there already
 HERE = r"^\s*(?:에서|의|안의?|속의?|내의?|에 ?(?:있|들어 ?있|들어간|적힌|정의|나온|저장된|기록된|담긴)|(?:이|가) ?(?:실패|깨|틀|안 ))"
 JOIN = r"^\s*(?:와|과|랑|이랑|하고|및|그리고|,|·|/)\s*(?:그리고\s*)?$"
 OPTIONAL = r"^[`'\"]?\s*(?:파일)?\s*(?:이|가|은|는)?\s*(?:아직\s*)?(?:없으면|없다면|없을 ?때|없는 ?경우|있으면|있다면|있을 ?때)"
+NOUN = r"^\s*(?:(?:이라는|라는)\s*)?(?:새\s*)?(?:파일|이름|문서|스크립트|표)?\s*"
 
 
 def mentions(text):
-    """[(name, kind)] in order; kind: input | output | optional | plain (no clue around the name)."""
+    """[(name, kind)] in order; kind: input | output | optional | command | unclear."""
     found = [m for m in FILE.finditer(text) if m.group(1).lower() not in PRODUCT]
     out = []
     for i, m in enumerate(found):
@@ -35,29 +43,39 @@ def mentions(text):
         rest = rest[:stop.start()] if stop else rest
         nxt = found[i + 1].start() - m.end() if i + 1 < len(found) else len(rest)
         own = re.sub(r"^[`'\"”’)]+", "", rest[:nxt])   # words between this name and the next one
-        whole = re.sub(r"^[`'\"”’)]+", "", rest)
         own = re.sub(r"^\([^)]*\)", "", own)
         before = text[:m.start()]
+        into, by = re.match(NOUN + r"(?:에다가?|에)(?![가-힣])", own), re.match(NOUN + r"(?:으로|로)(?![가-힣])", own)
         if re.search(OPTIONAL, own):
             k = "optional"
         elif re.search(JOIN, own) and i + 1 < len(found):
             k = "join"
         elif in_command(text, m.start()):
-            k = "plain"
+            k = "command"
         elif re.search(r"(?:새 ?파일|새로운 ?파일|새로|신규)(?:인|로)?\s*[`'\"“‘(]*$", before):
             k = "output"
-        elif re.search(HERE, own):
+        elif re.search(r"(?:기존|원본|현재)\s*[`'\"“‘(]*$", before) or re.search(HERE, own):
             k = "input"
-        elif re.match(r"\s*(?:(?:이라는|라는)\s*)?(?:새\s*)?(?:파일|이름|문서|스크립트|표)?\s*(?:에|에다가?|으로|로)(?![가-힣])", own):
-            k = "output" if re.search(MAKE, whole) else "plain"
-        else:  # object / topic particle or none: the first verb decides
-            mk, rd = re.search(MAKE, own), re.search(READ, own)
-            k = "output" if mk and (not rd or mk.start() < rd.start()) else "input" if rd else "plain"
-        out.append([m.group(1), k])
+        elif by:    # "...로": a destination, unless it is the tool being used
+            k = "input" if re.search(BY_USE, own[by.end():]) else "output"
+        elif into:  # "...에": an existing file being edited, or a place to write the answer
+            k = first(own, INTO_MAKE, INTO_EDIT)
+        else:       # object / topic particle or none
+            k = first(own, OBJ_MAKE, OBJ_READ)
+        name = m.group(1)
+        glued = re.match(r"[가-힣]+(?=[A-Za-z_])", name)  # "스키마validate.py" typed without a space
+        out.append([name[glued.end():] if glued else name, k])
     for i in range(len(out) - 2, -1, -1):  # "a.py and b.py" share the role of the last one
         if out[i][1] == "join":
             out[i][1] = out[i + 1][1]
-    return [(n, "plain" if k == "join" else k) for n, k in out]
+    return [(n, "unclear" if k == "join" else k) for n, k in out]
+
+
+def first(own, make, read):
+    mk, rd = re.search(make, own), re.search(read, own)
+    if mk and (not rd or mk.start() < rd.start()):
+        return "output"
+    return "input" if rd else "unclear"
 
 
 def in_command(text, pos):
@@ -85,8 +103,8 @@ def precheck(task, work):
     for n, ks in roles.items():
         if n in have or os.path.basename(n) in names:  # "data 폴더의 orders.json" names it without the folder
             continue
-        if "output" in ks or "optional" in ks:
-            continue
+        if "output" in ks or "optional" in ks or not {"input", "command"} & set(ks):
+            continue  # made by this task, allowed to be absent, or no clue at all: a wrong stop costs more than a warning
         missing.append(n)
     if not missing:
         return {"go": True, "missing": [], "reason": ""}
