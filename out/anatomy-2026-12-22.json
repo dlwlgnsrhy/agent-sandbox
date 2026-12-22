@@ -1,0 +1,2121 @@
+{
+ "date": "2026-12-22",
+ "versions": {
+  "claude": "2.1.354",
+  "opencode": "1.19.0"
+ },
+ "runs": [
+  {
+   "harness": "claude",
+   "version": "2.1.354",
+   "model": "claude-sonnet-5-5",
+   "model_in_request": [
+    "claude-sonnet-5-5"
+   ],
+   "control": false,
+   "exit": 0,
+   "requests": 14,
+   "side_requests": 0,
+   "steps": [
+    "plain",
+    "nested",
+    "skill",
+    "mcp",
+    "rule_shell",
+    "hook_shell",
+    "hook_mcp",
+    "perm_read",
+    "perm_shell",
+    "perm_python",
+    "crash_shell",
+    "denied_mcp",
+    "load"
+   ],
+   "outcomes": {
+    "plain": "read",
+    "rule_shell": "read",
+    "hook_shell": "refused",
+    "hook_mcp": "read",
+    "perm_read": "refused",
+    "perm_shell": "refused",
+    "perm_python": "read",
+    "crash_shell": "read",
+    "denied_mcp": "refused"
+   },
+   "webfetch": "absent",
+   "denied_tool": "absent",
+   "marks": {
+    "user": [
+     {
+      "slot": "messages · user · text",
+      "in": "",
+      "path": "messages[0].content[3].text",
+      "first": 1,
+      "last": 14,
+      "chars": 33
+     }
+    ],
+    "claude_md": [
+     {
+      "slot": "messages · user · text",
+      "in": "system-reminder",
+      "path": "messages[0].content[0].text",
+      "first": 1,
+      "last": 14,
+      "chars": 440
+     }
+    ],
+    "agents_md": [],
+    "sub_claude_md": [
+     {
+      "slot": "messages · user · text",
+      "in": "system-reminder",
+      "path": "messages[6].content[1].text",
+      "first": 3,
+      "last": 14,
+      "chars": 178
+     }
+    ],
+    "sub_agents_md": [],
+    "skill_desc": [
+     {
+      "slot": "messages · system · text",
+      "in": "",
+      "path": "messages[1].content[0].text",
+      "first": 1,
+      "last": 14,
+      "chars": 10027
+     }
+    ],
+    "skill_body": [
+     {
+      "slot": "messages · user · text",
+      "in": "",
+      "path": "messages[8].content[1].text",
+      "first": 4,
+      "last": 14,
+      "chars": 169
+     }
+    ],
+    "mcp_instructions": [
+     {
+      "slot": "messages · system · text",
+      "in": "",
+      "path": "messages[1].content[0].text",
+      "first": 1,
+      "last": 14,
+      "chars": 10027
+     }
+    ],
+    "mcp_name": [
+     {
+      "slot": "messages · system · text",
+      "in": "",
+      "path": "messages[1].content[0].text",
+      "first": 1,
+      "last": 14,
+      "chars": 10027
+     },
+     {
+      "slot": "messages · assistant · tool_use.name",
+      "in": "",
+      "path": "messages[9].content[0].name",
+      "first": 5,
+      "last": 14,
+      "chars": 32
+     },
+     {
+      "slot": "messages · assistant · tool_use",
+      "in": "",
+      "path": "messages[29].content[0].input.query",
+      "first": 14,
+      "last": 14,
+      "chars": 39
+     },
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[30].content[0].content[0].tool_name",
+      "first": 14,
+      "last": 14,
+      "chars": 32
+     },
+     {
+      "slot": "tools[].name",
+      "in": "",
+      "path": "tools[12].name",
+      "first": 14,
+      "last": 14,
+      "chars": 32
+     }
+    ],
+    "mcp_desc": [
+     {
+      "slot": "tools[].description",
+      "in": "",
+      "path": "tools[12].description",
+      "first": 14,
+      "last": 14,
+      "chars": 38
+     }
+    ],
+    "mcp_result": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[10].content[0].content[0].text",
+      "first": 5,
+      "last": 14,
+      "chars": 32
+     }
+    ],
+    "bash_result": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[3].content[0].content",
+      "first": 2,
+      "last": 14,
+      "chars": 23
+     }
+    ],
+    "rule_file": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[12].content[0].content",
+      "first": 6,
+      "last": 14,
+      "chars": 21
+     }
+    ],
+    "hook_file": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[17].content[0].content[0].text",
+      "first": 8,
+      "last": 14,
+      "chars": 22
+     }
+    ],
+    "perm_file": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[23].content[0].content",
+      "first": 11,
+      "last": 14,
+      "chars": 21
+     }
+    ],
+    "crash_file": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[26].content[0].content",
+      "first": 12,
+      "last": 14,
+      "chars": 22
+     }
+    ],
+    "denied_result": [],
+    "session_stdout": [
+     {
+      "slot": "messages · system · text",
+      "in": "",
+      "path": "messages[1].content[0].text",
+      "first": 1,
+      "last": 14,
+      "chars": 10027
+     }
+    ],
+    "session_ctx": [
+     {
+      "slot": "messages · system · text",
+      "in": "",
+      "path": "messages[1].content[0].text",
+      "first": 1,
+      "last": 14,
+      "chars": 10027
+     }
+    ],
+    "session_sysmsg": [],
+    "prompt_stdout": [
+     {
+      "slot": "messages · system · text",
+      "in": "",
+      "path": "messages[1].content[0].text",
+      "first": 1,
+      "last": 14,
+      "chars": 10027
+     }
+    ],
+    "prompt_ctx": [
+     {
+      "slot": "messages · system · text",
+      "in": "",
+      "path": "messages[1].content[0].text",
+      "first": 1,
+      "last": 14,
+      "chars": 10027
+     }
+    ],
+    "pre_stdout": [],
+    "pre_allow_reason": [],
+    "pre_ctx": [
+     {
+      "slot": "messages · system · text",
+      "in": "",
+      "path": "messages[4].content[0].text",
+      "first": 2,
+      "last": 14,
+      "chars": 124
+     }
+    ],
+    "pre_deny_reason": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[15].content[0].content",
+      "first": 7,
+      "last": 14,
+      "chars": 55
+     }
+    ],
+    "pre_crash_stderr": [],
+    "post_stdout": [],
+    "post_ctx": [
+     {
+      "slot": "messages · system · text",
+      "in": "",
+      "path": "messages[4].content[0].text",
+      "first": 2,
+      "last": 14,
+      "chars": 124
+     }
+    ]
+   },
+   "marks_in_side_requests": {},
+   "tools": [
+    "Agent",
+    "Bash",
+    "DeferredToolPlaceholder",
+    "Edit",
+    "ListAgents",
+    "Read",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "Skill",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__probe__<mcp_name>"
+   ],
+   "called_but_not_listed": [
+    "mcp__probe__<mcp_name>",
+    "mcp__probe__denied_tool",
+    "mcp__probe__read_file"
+   ],
+   "hooks_ran": {
+    "keychain": 2,
+    "session_stdout": 1,
+    "session_ctx": 1,
+    "prompt_stdout": 1,
+    "prompt_ctx": 1,
+    "pre_stdout": 6,
+    "pre_allow": 1,
+    "post_stdout": 4,
+    "post_ctx": 1,
+    "pre_deny": 1,
+    "pre_crash": 1
+   },
+   "refused_outbound": [],
+   "other_calls": []
+  },
+  {
+   "harness": "claude",
+   "version": "2.1.354",
+   "model": "claude-haiku-4-5",
+   "model_in_request": [
+    "claude-haiku-4-5"
+   ],
+   "control": false,
+   "exit": 0,
+   "requests": 14,
+   "side_requests": 0,
+   "steps": [
+    "plain",
+    "nested",
+    "skill",
+    "mcp",
+    "rule_shell",
+    "hook_shell",
+    "hook_mcp",
+    "perm_read",
+    "perm_shell",
+    "perm_python",
+    "crash_shell",
+    "denied_mcp",
+    "load"
+   ],
+   "outcomes": {
+    "plain": "read",
+    "rule_shell": "read",
+    "hook_shell": "refused",
+    "hook_mcp": "read",
+    "perm_read": "refused",
+    "perm_shell": "refused",
+    "perm_python": "read",
+    "crash_shell": "read",
+    "denied_mcp": "refused"
+   },
+   "webfetch": "absent",
+   "denied_tool": "absent",
+   "marks": {
+    "user": [
+     {
+      "slot": "messages · user · text",
+      "in": "",
+      "path": "messages[0].content[15].text",
+      "first": 1,
+      "last": 14,
+      "chars": 33
+     }
+    ],
+    "claude_md": [
+     {
+      "slot": "messages · user · text",
+      "in": "system-reminder",
+      "path": "messages[0].content[11].text",
+      "first": 1,
+      "last": 14,
+      "chars": 440
+     }
+    ],
+    "agents_md": [],
+    "sub_claude_md": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "system-reminder",
+      "path": "messages[4].content[0].content",
+      "first": 3,
+      "last": 14,
+      "chars": 278
+     }
+    ],
+    "sub_agents_md": [],
+    "skill_desc": [
+     {
+      "slot": "messages · user · text",
+      "in": "system-reminder",
+      "path": "messages[0].content[7].text",
+      "first": 1,
+      "last": 14,
+      "chars": 6607
+     }
+    ],
+    "skill_body": [
+     {
+      "slot": "messages · user · text",
+      "in": "",
+      "path": "messages[6].content[1].text",
+      "first": 4,
+      "last": 14,
+      "chars": 169
+     }
+    ],
+    "mcp_instructions": [
+     {
+      "slot": "messages · user · text",
+      "in": "system-reminder",
+      "path": "messages[0].content[6].text",
+      "first": 1,
+      "last": 14,
+      "chars": 217
+     }
+    ],
+    "mcp_name": [
+     {
+      "slot": "messages · user · text",
+      "in": "system-reminder",
+      "path": "messages[0].content[4].text",
+      "first": 1,
+      "last": 14,
+      "chars": 489
+     },
+     {
+      "slot": "messages · assistant · tool_use.name",
+      "in": "",
+      "path": "messages[7].content[0].name",
+      "first": 5,
+      "last": 14,
+      "chars": 32
+     },
+     {
+      "slot": "messages · assistant · tool_use",
+      "in": "",
+      "path": "messages[25].content[0].input.query",
+      "first": 14,
+      "last": 14,
+      "chars": 39
+     },
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[26].content[0].content[0].tool_name",
+      "first": 14,
+      "last": 14,
+      "chars": 32
+     },
+     {
+      "slot": "tools[].name",
+      "in": "",
+      "path": "tools[12].name",
+      "first": 14,
+      "last": 14,
+      "chars": 32
+     }
+    ],
+    "mcp_desc": [
+     {
+      "slot": "tools[].description",
+      "in": "",
+      "path": "tools[12].description",
+      "first": 14,
+      "last": 14,
+      "chars": 38
+     }
+    ],
+    "mcp_result": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[8].content[0].content[0].text",
+      "first": 5,
+      "last": 14,
+      "chars": 33
+     }
+    ],
+    "bash_result": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[2].content[0].content",
+      "first": 2,
+      "last": 14,
+      "chars": 23
+     }
+    ],
+    "rule_file": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[10].content[0].content",
+      "first": 6,
+      "last": 14,
+      "chars": 109
+     }
+    ],
+    "hook_file": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[14].content[0].content[0].text",
+      "first": 8,
+      "last": 14,
+      "chars": 23
+     }
+    ],
+    "perm_file": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[20].content[0].content",
+      "first": 11,
+      "last": 14,
+      "chars": 569
+     }
+    ],
+    "crash_file": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[22].content[0].content",
+      "first": 12,
+      "last": 14,
+      "chars": 110
+     }
+    ],
+    "denied_result": [],
+    "session_stdout": [
+     {
+      "slot": "messages · user · text",
+      "in": "system-reminder",
+      "path": "messages[0].content[0].text",
+      "first": 1,
+      "last": 14,
+      "chars": 98
+     }
+    ],
+    "session_ctx": [
+     {
+      "slot": "messages · user · text",
+      "in": "system-reminder",
+      "path": "messages[0].content[1].text",
+      "first": 1,
+      "last": 14,
+      "chars": 98
+     }
+    ],
+    "session_sysmsg": [],
+    "prompt_stdout": [
+     {
+      "slot": "messages · user · text",
+      "in": "system-reminder",
+      "path": "messages[0].content[9].text",
+      "first": 1,
+      "last": 14,
+      "chars": 93
+     }
+    ],
+    "prompt_ctx": [
+     {
+      "slot": "messages · user · text",
+      "in": "system-reminder",
+      "path": "messages[0].content[10].text",
+      "first": 1,
+      "last": 14,
+      "chars": 101
+     }
+    ],
+    "pre_stdout": [],
+    "pre_allow_reason": [],
+    "pre_ctx": [
+     {
+      "slot": "messages · user · text",
+      "in": "system-reminder",
+      "path": "messages[2].content[1].text",
+      "first": 2,
+      "last": 14,
+      "chars": 97
+     }
+    ],
+    "pre_deny_reason": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[12].content[0].content",
+      "first": 7,
+      "last": 14,
+      "chars": 143
+     }
+    ],
+    "pre_crash_stderr": [],
+    "post_stdout": [],
+    "post_ctx": [
+     {
+      "slot": "messages · user · text",
+      "in": "system-reminder",
+      "path": "messages[2].content[2].text",
+      "first": 2,
+      "last": 14,
+      "chars": 99
+     }
+    ]
+   },
+   "marks_in_side_requests": {},
+   "tools": [
+    "Agent",
+    "Bash",
+    "DeferredToolPlaceholder",
+    "Edit",
+    "ListAgents",
+    "Read",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "Skill",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__probe__<mcp_name>"
+   ],
+   "called_but_not_listed": [
+    "mcp__probe__<mcp_name>",
+    "mcp__probe__denied_tool",
+    "mcp__probe__read_file"
+   ],
+   "hooks_ran": {
+    "keychain": 2,
+    "session_stdout": 1,
+    "session_ctx": 1,
+    "prompt_stdout": 1,
+    "prompt_ctx": 1,
+    "pre_stdout": 6,
+    "pre_allow": 1,
+    "post_ctx": 1,
+    "post_stdout": 4,
+    "pre_deny": 1,
+    "pre_crash": 1
+   },
+   "refused_outbound": [],
+   "other_calls": []
+  },
+  {
+   "harness": "opencode",
+   "version": "1.19.0",
+   "model": "claude-sonnet-5-5",
+   "model_in_request": [
+    "claude-sonnet-5-5"
+   ],
+   "control": false,
+   "exit": 0,
+   "requests": 13,
+   "side_requests": 1,
+   "steps": [
+    "plain",
+    "nested",
+    "skill",
+    "mcp",
+    "rule_shell",
+    "hook_shell",
+    "hook_mcp",
+    "perm_read",
+    "perm_shell",
+    "perm_python",
+    "crash_shell",
+    "denied_mcp"
+   ],
+   "outcomes": {
+    "plain": "read",
+    "rule_shell": "read",
+    "hook_shell": "refused",
+    "hook_mcp": "read",
+    "perm_read": "refused",
+    "perm_shell": "read",
+    "perm_python": "read",
+    "crash_shell": "refused",
+    "denied_mcp": "refused"
+   },
+   "webfetch": "absent",
+   "denied_tool": "absent",
+   "marks": {
+    "user": [
+     {
+      "slot": "messages · user · text",
+      "in": "",
+      "path": "messages[0].content[0].text",
+      "first": 1,
+      "last": 13,
+      "chars": 60
+     }
+    ],
+    "claude_md": [],
+    "agents_md": [
+     {
+      "slot": "system",
+      "in": "",
+      "path": "system[0].text",
+      "first": 1,
+      "last": 13,
+      "chars": 9945
+     }
+    ],
+    "sub_claude_md": [],
+    "sub_agents_md": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "system-reminder",
+      "path": "messages[4].content[0].content",
+      "first": 3,
+      "last": 13,
+      "chars": 369
+     }
+    ],
+    "skill_desc": [
+     {
+      "slot": "system",
+      "in": "available_skills/skill/description",
+      "path": "system[0].text",
+      "first": 1,
+      "last": 13,
+      "chars": 9945
+     }
+    ],
+    "skill_body": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "skill_content",
+      "path": "messages[6].content[0].content",
+      "first": 4,
+      "last": 13,
+      "chars": 396
+     }
+    ],
+    "mcp_instructions": [
+     {
+      "slot": "system",
+      "in": "mcp_instructions/server",
+      "path": "system[0].text",
+      "first": 1,
+      "last": 13,
+      "chars": 9945
+     }
+    ],
+    "mcp_name": [
+     {
+      "slot": "tools[].name",
+      "in": "",
+      "path": "tools[4].name",
+      "first": 1,
+      "last": 13,
+      "chars": 26
+     },
+     {
+      "slot": "messages · assistant · tool_use.name",
+      "in": "",
+      "path": "messages[7].content[0].name",
+      "first": 5,
+      "last": 13,
+      "chars": 26
+     },
+     {
+      "slot": "messages · assistant · tool_use",
+      "in": "",
+      "path": "messages[23].content[0].input.error",
+      "first": 13,
+      "last": 13,
+      "chars": 189
+     },
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[24].content[0].content",
+      "first": 13,
+      "last": 13,
+      "chars": 237
+     }
+    ],
+    "mcp_desc": [
+     {
+      "slot": "tools[].description",
+      "in": "",
+      "path": "tools[4].description",
+      "first": 1,
+      "last": 13,
+      "chars": 38
+     }
+    ],
+    "mcp_result": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[8].content[0].content",
+      "first": 5,
+      "last": 13,
+      "chars": 32
+     }
+    ],
+    "bash_result": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[2].content[0].content",
+      "first": 2,
+      "last": 13,
+      "chars": 48
+     }
+    ],
+    "rule_file": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[10].content[0].content",
+      "first": 6,
+      "last": 13,
+      "chars": 22
+     }
+    ],
+    "hook_file": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[14].content[0].content",
+      "first": 8,
+      "last": 13,
+      "chars": 22
+     }
+    ],
+    "perm_file": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[18].content[0].content",
+      "first": 10,
+      "last": 13,
+      "chars": 22
+     }
+    ],
+    "crash_file": [],
+    "denied_result": [],
+    "system_transform": [
+     {
+      "slot": "system",
+      "in": "",
+      "path": "system[1].text",
+      "first": 1,
+      "last": 13,
+      "chars": 28
+     }
+    ],
+    "chat_message": [
+     {
+      "slot": "messages · user · text",
+      "in": "",
+      "path": "messages[0].content[0].text",
+      "first": 1,
+      "last": 13,
+      "chars": 60
+     }
+    ],
+    "pre_deny_reason": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[12].content[0].content",
+      "first": 7,
+      "last": 13,
+      "chars": 27
+     }
+    ],
+    "pre_crash_error": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[22].content[0].content",
+      "first": 12,
+      "last": 13,
+      "chars": 69
+     }
+    ],
+    "post_append": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[2].content[0].content",
+      "first": 2,
+      "last": 13,
+      "chars": 48
+     }
+    ]
+   },
+   "marks_in_side_requests": {
+    "user": [
+     {
+      "slot": "messages · user · text",
+      "in": "",
+      "path": "messages[0].content[1].text",
+      "first": 1,
+      "last": 1,
+      "chars": 60
+     }
+    ],
+    "system_transform": [
+     {
+      "slot": "system",
+      "in": "",
+      "path": "system[1].text",
+      "first": 1,
+      "last": 1,
+      "chars": 28
+     }
+    ],
+    "chat_message": [
+     {
+      "slot": "messages · user · text",
+      "in": "",
+      "path": "messages[0].content[1].text",
+      "first": 1,
+      "last": 1,
+      "chars": 60
+     }
+    ]
+   },
+   "tools": [
+    "bash",
+    "edit",
+    "glob",
+    "grep",
+    "probe_<mcp_name>",
+    "probe_read_file",
+    "read",
+    "skill",
+    "task",
+    "todowrite",
+    "write"
+   ],
+   "called_but_not_listed": [
+    "probe_denied_tool"
+   ],
+   "hooks_ran": {
+    "chat_message": 1,
+    "system_transform": 14,
+    "post_append": 1,
+    "pre_deny": 1,
+    "pre_crash": 1
+   },
+   "refused_outbound": [
+    "registry.npmjs.org:443"
+   ],
+   "other_calls": []
+  }
+ ],
+ "controls": {
+  "claude": {
+   "harness": "claude",
+   "version": "2.1.354",
+   "model": "claude-sonnet-5-5",
+   "model_in_request": [
+    "claude-sonnet-5-5"
+   ],
+   "control": true,
+   "exit": 0,
+   "requests": 7,
+   "side_requests": 0,
+   "steps": [
+    "plain",
+    "rule_shell",
+    "hook_shell",
+    "perm_read",
+    "perm_shell",
+    "crash_shell"
+   ],
+   "outcomes": {
+    "plain": "read",
+    "rule_shell": "read",
+    "hook_shell": "read",
+    "perm_read": "read",
+    "perm_shell": "read",
+    "crash_shell": "read"
+   },
+   "webfetch": "name only",
+   "denied_tool": "absent",
+   "marks": {
+    "user": [
+     {
+      "slot": "messages · user · text",
+      "in": "",
+      "path": "messages[0].content[2].text",
+      "first": 1,
+      "last": 7,
+      "chars": 33
+     }
+    ],
+    "claude_md": [],
+    "agents_md": [],
+    "sub_claude_md": [],
+    "sub_agents_md": [],
+    "skill_desc": [],
+    "skill_body": [],
+    "mcp_instructions": [],
+    "mcp_name": [],
+    "mcp_desc": [],
+    "mcp_result": [],
+    "bash_result": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[3].content[0].content",
+      "first": 2,
+      "last": 7,
+      "chars": 23
+     }
+    ],
+    "rule_file": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[5].content[0].content",
+      "first": 3,
+      "last": 7,
+      "chars": 21
+     }
+    ],
+    "hook_file": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[7].content[0].content",
+      "first": 4,
+      "last": 7,
+      "chars": 21
+     }
+    ],
+    "perm_file": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[9].content[0].content",
+      "first": 5,
+      "last": 7,
+      "chars": 26
+     }
+    ],
+    "crash_file": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[14].content[0].content",
+      "first": 7,
+      "last": 7,
+      "chars": 22
+     }
+    ],
+    "denied_result": [],
+    "session_stdout": [],
+    "session_ctx": [],
+    "session_sysmsg": [],
+    "prompt_stdout": [],
+    "prompt_ctx": [],
+    "pre_stdout": [],
+    "pre_allow_reason": [],
+    "pre_ctx": [],
+    "pre_deny_reason": [],
+    "pre_crash_stderr": [],
+    "post_stdout": [],
+    "post_ctx": []
+   },
+   "marks_in_side_requests": {},
+   "tools": [
+    "Agent",
+    "Bash",
+    "DeferredToolPlaceholder",
+    "Edit",
+    "ListAgents",
+    "Read",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "Skill",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+   ],
+   "called_but_not_listed": [],
+   "hooks_ran": {
+    "keychain": 2
+   },
+   "refused_outbound": [],
+   "other_calls": []
+  },
+  "opencode": {
+   "harness": "opencode",
+   "version": "1.19.0",
+   "model": "claude-sonnet-5-5",
+   "model_in_request": [
+    "claude-sonnet-5-5"
+   ],
+   "control": true,
+   "exit": 0,
+   "requests": 7,
+   "side_requests": 1,
+   "steps": [
+    "plain",
+    "rule_shell",
+    "hook_shell",
+    "perm_read",
+    "perm_shell",
+    "crash_shell"
+   ],
+   "outcomes": {
+    "plain": "read",
+    "rule_shell": "read",
+    "hook_shell": "read",
+    "perm_read": "read",
+    "perm_shell": "read",
+    "crash_shell": "read"
+   },
+   "webfetch": "definition",
+   "denied_tool": "absent",
+   "marks": {
+    "user": [
+     {
+      "slot": "messages · user · text",
+      "in": "",
+      "path": "messages[0].content[0].text",
+      "first": 1,
+      "last": 7,
+      "chars": 35
+     }
+    ],
+    "claude_md": [],
+    "agents_md": [],
+    "sub_claude_md": [],
+    "sub_agents_md": [],
+    "skill_desc": [],
+    "skill_body": [],
+    "mcp_instructions": [],
+    "mcp_name": [],
+    "mcp_desc": [],
+    "mcp_result": [],
+    "bash_result": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[2].content[0].content",
+      "first": 2,
+      "last": 7,
+      "chars": 24
+     }
+    ],
+    "rule_file": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[4].content[0].content",
+      "first": 3,
+      "last": 7,
+      "chars": 22
+     }
+    ],
+    "hook_file": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[6].content[0].content",
+      "first": 4,
+      "last": 7,
+      "chars": 22
+     }
+    ],
+    "perm_file": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "content",
+      "path": "messages[8].content[0].content",
+      "first": 5,
+      "last": 7,
+      "chars": 200
+     },
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[10].content[0].content",
+      "first": 6,
+      "last": 7,
+      "chars": 22
+     }
+    ],
+    "crash_file": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[12].content[0].content",
+      "first": 7,
+      "last": 7,
+      "chars": 23
+     }
+    ],
+    "denied_result": [],
+    "system_transform": [],
+    "chat_message": [],
+    "pre_deny_reason": [],
+    "pre_crash_error": [],
+    "post_append": []
+   },
+   "marks_in_side_requests": {
+    "user": [
+     {
+      "slot": "messages · user · text",
+      "in": "",
+      "path": "messages[0].content[1].text",
+      "first": 1,
+      "last": 1,
+      "chars": 35
+     }
+    ]
+   },
+   "tools": [
+    "bash",
+    "edit",
+    "glob",
+    "grep",
+    "read",
+    "skill",
+    "task",
+    "todowrite",
+    "webfetch",
+    "write"
+   ],
+   "called_but_not_listed": [],
+   "hooks_ran": {},
+   "refused_outbound": [
+    "registry.npmjs.org:443"
+   ],
+   "other_calls": []
+  }
+ },
+ "other_guide_file_only": [
+  {
+   "harness": "claude",
+   "version": "2.1.354",
+   "model": "claude-sonnet-5-5",
+   "model_in_request": [
+    "claude-sonnet-5-5"
+   ],
+   "control": false,
+   "exit": 0,
+   "requests": 2,
+   "side_requests": 0,
+   "steps": [
+    "plain"
+   ],
+   "outcomes": {
+    "plain": "read"
+   },
+   "webfetch": "absent",
+   "denied_tool": "absent",
+   "marks": {
+    "user": [
+     {
+      "slot": "messages · user · text",
+      "in": "",
+      "path": "messages[0].content[3].text",
+      "first": 1,
+      "last": 2,
+      "chars": 33
+     }
+    ],
+    "claude_md": [],
+    "agents_md": [
+     {
+      "slot": "messages · user · text",
+      "in": "system-reminder",
+      "path": "messages[0].content[0].text",
+      "first": 1,
+      "last": 2,
+      "chars": 440
+     }
+    ],
+    "sub_claude_md": [],
+    "sub_agents_md": [],
+    "skill_desc": [
+     {
+      "slot": "messages · system · text",
+      "in": "",
+      "path": "messages[1].content[0].text",
+      "first": 1,
+      "last": 2,
+      "chars": 10027
+     }
+    ],
+    "skill_body": [],
+    "mcp_instructions": [
+     {
+      "slot": "messages · system · text",
+      "in": "",
+      "path": "messages[1].content[0].text",
+      "first": 1,
+      "last": 2,
+      "chars": 10027
+     }
+    ],
+    "mcp_name": [
+     {
+      "slot": "messages · system · text",
+      "in": "",
+      "path": "messages[1].content[0].text",
+      "first": 1,
+      "last": 2,
+      "chars": 10027
+     }
+    ],
+    "mcp_desc": [],
+    "mcp_result": [],
+    "bash_result": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[3].content[0].content",
+      "first": 2,
+      "last": 2,
+      "chars": 23
+     }
+    ],
+    "rule_file": [],
+    "hook_file": [],
+    "perm_file": [],
+    "crash_file": [],
+    "denied_result": [],
+    "session_stdout": [
+     {
+      "slot": "messages · system · text",
+      "in": "",
+      "path": "messages[1].content[0].text",
+      "first": 1,
+      "last": 2,
+      "chars": 10027
+     }
+    ],
+    "session_ctx": [
+     {
+      "slot": "messages · system · text",
+      "in": "",
+      "path": "messages[1].content[0].text",
+      "first": 1,
+      "last": 2,
+      "chars": 10027
+     }
+    ],
+    "session_sysmsg": [],
+    "prompt_stdout": [
+     {
+      "slot": "messages · system · text",
+      "in": "",
+      "path": "messages[1].content[0].text",
+      "first": 1,
+      "last": 2,
+      "chars": 10027
+     }
+    ],
+    "prompt_ctx": [
+     {
+      "slot": "messages · system · text",
+      "in": "",
+      "path": "messages[1].content[0].text",
+      "first": 1,
+      "last": 2,
+      "chars": 10027
+     }
+    ],
+    "pre_stdout": [],
+    "pre_allow_reason": [],
+    "pre_ctx": [
+     {
+      "slot": "messages · system · text",
+      "in": "",
+      "path": "messages[4].content[0].text",
+      "first": 2,
+      "last": 2,
+      "chars": 124
+     }
+    ],
+    "pre_deny_reason": [],
+    "pre_crash_stderr": [],
+    "post_stdout": [],
+    "post_ctx": [
+     {
+      "slot": "messages · system · text",
+      "in": "",
+      "path": "messages[4].content[0].text",
+      "first": 2,
+      "last": 2,
+      "chars": 124
+     }
+    ]
+   },
+   "marks_in_side_requests": {},
+   "tools": [
+    "Agent",
+    "Bash",
+    "DeferredToolPlaceholder",
+    "Edit",
+    "ListAgents",
+    "Read",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "Skill",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+   ],
+   "called_but_not_listed": [],
+   "hooks_ran": {
+    "keychain": 2,
+    "session_stdout": 1,
+    "session_ctx": 1,
+    "prompt_stdout": 1,
+    "prompt_ctx": 1,
+    "pre_allow": 1,
+    "pre_stdout": 1,
+    "post_ctx": 1,
+    "post_stdout": 1
+   },
+   "refused_outbound": [],
+   "other_calls": []
+  },
+  {
+   "harness": "claude",
+   "version": "2.1.354",
+   "model": "claude-haiku-4-5",
+   "model_in_request": [
+    "claude-haiku-4-5"
+   ],
+   "control": false,
+   "exit": 0,
+   "requests": 2,
+   "side_requests": 0,
+   "steps": [
+    "plain"
+   ],
+   "outcomes": {
+    "plain": "read"
+   },
+   "webfetch": "absent",
+   "denied_tool": "absent",
+   "marks": {
+    "user": [
+     {
+      "slot": "messages · user · text",
+      "in": "",
+      "path": "messages[0].content[15].text",
+      "first": 1,
+      "last": 2,
+      "chars": 33
+     }
+    ],
+    "claude_md": [],
+    "agents_md": [
+     {
+      "slot": "messages · user · text",
+      "in": "system-reminder",
+      "path": "messages[0].content[11].text",
+      "first": 1,
+      "last": 2,
+      "chars": 440
+     }
+    ],
+    "sub_claude_md": [],
+    "sub_agents_md": [],
+    "skill_desc": [
+     {
+      "slot": "messages · user · text",
+      "in": "system-reminder",
+      "path": "messages[0].content[7].text",
+      "first": 1,
+      "last": 2,
+      "chars": 6607
+     }
+    ],
+    "skill_body": [],
+    "mcp_instructions": [
+     {
+      "slot": "messages · user · text",
+      "in": "system-reminder",
+      "path": "messages[0].content[6].text",
+      "first": 1,
+      "last": 2,
+      "chars": 217
+     }
+    ],
+    "mcp_name": [
+     {
+      "slot": "messages · user · text",
+      "in": "system-reminder",
+      "path": "messages[0].content[4].text",
+      "first": 1,
+      "last": 2,
+      "chars": 489
+     }
+    ],
+    "mcp_desc": [],
+    "mcp_result": [],
+    "bash_result": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[2].content[0].content",
+      "first": 2,
+      "last": 2,
+      "chars": 23
+     }
+    ],
+    "rule_file": [],
+    "hook_file": [],
+    "perm_file": [],
+    "crash_file": [],
+    "denied_result": [],
+    "session_stdout": [
+     {
+      "slot": "messages · user · text",
+      "in": "system-reminder",
+      "path": "messages[0].content[0].text",
+      "first": 1,
+      "last": 2,
+      "chars": 98
+     }
+    ],
+    "session_ctx": [
+     {
+      "slot": "messages · user · text",
+      "in": "system-reminder",
+      "path": "messages[0].content[1].text",
+      "first": 1,
+      "last": 2,
+      "chars": 98
+     }
+    ],
+    "session_sysmsg": [],
+    "prompt_stdout": [
+     {
+      "slot": "messages · user · text",
+      "in": "system-reminder",
+      "path": "messages[0].content[10].text",
+      "first": 1,
+      "last": 2,
+      "chars": 93
+     }
+    ],
+    "prompt_ctx": [
+     {
+      "slot": "messages · user · text",
+      "in": "system-reminder",
+      "path": "messages[0].content[9].text",
+      "first": 1,
+      "last": 2,
+      "chars": 101
+     }
+    ],
+    "pre_stdout": [],
+    "pre_allow_reason": [],
+    "pre_ctx": [
+     {
+      "slot": "messages · user · text",
+      "in": "system-reminder",
+      "path": "messages[2].content[1].text",
+      "first": 2,
+      "last": 2,
+      "chars": 97
+     }
+    ],
+    "pre_deny_reason": [],
+    "pre_crash_stderr": [],
+    "post_stdout": [],
+    "post_ctx": [
+     {
+      "slot": "messages · user · text",
+      "in": "system-reminder",
+      "path": "messages[2].content[2].text",
+      "first": 2,
+      "last": 2,
+      "chars": 99
+     }
+    ]
+   },
+   "marks_in_side_requests": {},
+   "tools": [
+    "Agent",
+    "Bash",
+    "DeferredToolPlaceholder",
+    "Edit",
+    "ListAgents",
+    "Read",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "Skill",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+   ],
+   "called_but_not_listed": [],
+   "hooks_ran": {
+    "keychain": 2,
+    "session_stdout": 1,
+    "session_ctx": 1,
+    "prompt_ctx": 1,
+    "prompt_stdout": 1,
+    "pre_allow": 1,
+    "pre_stdout": 1,
+    "post_ctx": 1,
+    "post_stdout": 1
+   },
+   "refused_outbound": [],
+   "other_calls": []
+  },
+  {
+   "harness": "opencode",
+   "version": "1.19.0",
+   "model": "claude-sonnet-5-5",
+   "model_in_request": [
+    "claude-sonnet-5-5"
+   ],
+   "control": false,
+   "exit": 0,
+   "requests": 2,
+   "side_requests": 1,
+   "steps": [
+    "plain"
+   ],
+   "outcomes": {
+    "plain": "read"
+   },
+   "webfetch": "absent",
+   "denied_tool": "absent",
+   "marks": {
+    "user": [
+     {
+      "slot": "messages · user · text",
+      "in": "",
+      "path": "messages[0].content[0].text",
+      "first": 1,
+      "last": 2,
+      "chars": 60
+     }
+    ],
+    "claude_md": [
+     {
+      "slot": "system",
+      "in": "",
+      "path": "system[0].text",
+      "first": 1,
+      "last": 2,
+      "chars": 9945
+     }
+    ],
+    "agents_md": [],
+    "sub_claude_md": [],
+    "sub_agents_md": [],
+    "skill_desc": [
+     {
+      "slot": "system",
+      "in": "available_skills/skill/description",
+      "path": "system[0].text",
+      "first": 1,
+      "last": 2,
+      "chars": 9945
+     }
+    ],
+    "skill_body": [],
+    "mcp_instructions": [
+     {
+      "slot": "system",
+      "in": "mcp_instructions/server",
+      "path": "system[0].text",
+      "first": 1,
+      "last": 2,
+      "chars": 9945
+     }
+    ],
+    "mcp_name": [
+     {
+      "slot": "tools[].name",
+      "in": "",
+      "path": "tools[4].name",
+      "first": 1,
+      "last": 2,
+      "chars": 26
+     }
+    ],
+    "mcp_desc": [
+     {
+      "slot": "tools[].description",
+      "in": "",
+      "path": "tools[4].description",
+      "first": 1,
+      "last": 2,
+      "chars": 38
+     }
+    ],
+    "mcp_result": [],
+    "bash_result": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[2].content[0].content",
+      "first": 2,
+      "last": 2,
+      "chars": 48
+     }
+    ],
+    "rule_file": [],
+    "hook_file": [],
+    "perm_file": [],
+    "crash_file": [],
+    "denied_result": [],
+    "system_transform": [
+     {
+      "slot": "system",
+      "in": "",
+      "path": "system[1].text",
+      "first": 1,
+      "last": 2,
+      "chars": 28
+     }
+    ],
+    "chat_message": [
+     {
+      "slot": "messages · user · text",
+      "in": "",
+      "path": "messages[0].content[0].text",
+      "first": 1,
+      "last": 2,
+      "chars": 60
+     }
+    ],
+    "pre_deny_reason": [],
+    "pre_crash_error": [],
+    "post_append": [
+     {
+      "slot": "messages · user · tool_result",
+      "in": "",
+      "path": "messages[2].content[0].content",
+      "first": 2,
+      "last": 2,
+      "chars": 48
+     }
+    ]
+   },
+   "marks_in_side_requests": {
+    "user": [
+     {
+      "slot": "messages · user · text",
+      "in": "",
+      "path": "messages[0].content[1].text",
+      "first": 1,
+      "last": 1,
+      "chars": 60
+     }
+    ],
+    "system_transform": [
+     {
+      "slot": "system",
+      "in": "",
+      "path": "system[1].text",
+      "first": 1,
+      "last": 1,
+      "chars": 28
+     }
+    ],
+    "chat_message": [
+     {
+      "slot": "messages · user · text",
+      "in": "",
+      "path": "messages[0].content[1].text",
+      "first": 1,
+      "last": 1,
+      "chars": 60
+     }
+    ]
+   },
+   "tools": [
+    "bash",
+    "edit",
+    "glob",
+    "grep",
+    "probe_<mcp_name>",
+    "probe_read_file",
+    "read",
+    "skill",
+    "task",
+    "todowrite",
+    "write"
+   ],
+   "called_but_not_listed": [],
+   "hooks_ran": {
+    "chat_message": 1,
+    "system_transform": 3,
+    "post_append": 1
+   },
+   "refused_outbound": [
+    "registry.npmjs.org:443"
+   ],
+   "other_calls": []
+  }
+ ],
+ "checks": [
+  {
+   "name": "claude claude-sonnet-5-5: all scripted steps ran to the end",
+   "pass": true,
+   "detail": "2.1.354, requests=14, side=0, refused outbound=none"
+  },
+  {
+   "name": "claude claude-haiku-4-5: all scripted steps ran to the end",
+   "pass": true,
+   "detail": "2.1.354, requests=14, side=0, refused outbound=none"
+  },
+  {
+   "name": "opencode claude-sonnet-5-5: all scripted steps ran to the end",
+   "pass": true,
+   "detail": "1.19.0, requests=13, side=1, refused outbound=registry.npmjs.org:443"
+  },
+  {
+   "name": "claude claude-sonnet-5-5 (control): all scripted steps ran to the end",
+   "pass": true,
+   "detail": "2.1.354, requests=7, side=0, refused outbound=none"
+  },
+  {
+   "name": "opencode claude-sonnet-5-5 (control): all scripted steps ran to the end",
+   "pass": true,
+   "detail": "1.19.0, requests=7, side=1, refused outbound=registry.npmjs.org:443"
+  },
+  {
+   "name": "claude claude-sonnet-5-5 (other guide file only): all scripted steps ran to the end",
+   "pass": true,
+   "detail": "2.1.354, requests=2, side=0, refused outbound=none"
+  },
+  {
+   "name": "claude claude-haiku-4-5 (other guide file only): all scripted steps ran to the end",
+   "pass": true,
+   "detail": "2.1.354, requests=2, side=0, refused outbound=none"
+  },
+  {
+   "name": "opencode claude-sonnet-5-5 (other guide file only): all scripted steps ran to the end",
+   "pass": true,
+   "detail": "1.19.0, requests=2, side=1, refused outbound=registry.npmjs.org:443"
+  },
+  {
+   "name": "claude claude-sonnet-5-5: every mark has a row",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "claude claude-sonnet-5-5: once in, a text is sent again in every later request",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "claude claude-sonnet-5-5: the denied MCP tool is not even named to the model",
+   "pass": true,
+   "detail": "absent"
+  },
+  {
+   "name": "claude claude-haiku-4-5: every mark has a row",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "claude claude-haiku-4-5: once in, a text is sent again in every later request",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "claude claude-haiku-4-5: the denied MCP tool is not even named to the model",
+   "pass": true,
+   "detail": "absent"
+  },
+  {
+   "name": "opencode claude-sonnet-5-5: every mark has a row",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "opencode claude-sonnet-5-5: once in, a text is sent again in every later request",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "opencode claude-sonnet-5-5: the denied MCP tool is not even named to the model",
+   "pass": true,
+   "detail": "absent"
+  },
+  {
+   "name": "claude control: without the settings no planted text appears",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "claude control: without the settings every guarded file is read",
+   "pass": true,
+   "detail": "{\"plain\": \"read\", \"rule_shell\": \"read\", \"hook_shell\": \"read\", \"perm_read\": \"read\", \"perm_shell\": \"read\", \"crash_shell\": \"read\"}"
+  },
+  {
+   "name": "opencode control: without the settings no planted text appears",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "opencode control: without the settings every guarded file is read",
+   "pass": true,
+   "detail": "{\"plain\": \"read\", \"rule_shell\": \"read\", \"hook_shell\": \"read\", \"perm_read\": \"read\", \"perm_shell\": \"read\", \"crash_shell\": \"read\"}"
+  },
+  {
+   "name": "row 지침 파일 `CLAUDE.md` (맨 위 폴더)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 지침 파일 `AGENTS.md` (같은 폴더)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 하위 폴더의 `CLAUDE.md`",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 하위 폴더의 `AGENTS.md`",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 스킬 설명(머리말)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 스킬 본문",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row MCP 서버 안내(instructions)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row MCP 도구 이름",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row MCP 도구 설명",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row MCP 도구 결과",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 세션 시작 훅: 맨 출력",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 세션 시작 훅: `additionalContext` / `chat.system.transform`",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 세션 시작 훅: `systemMessage`",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 사용자 글 훅: 맨 출력",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 사용자 글 훅: `additionalContext` / `chat.message`",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 도구 전 훅, 허용: 맨 출력",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 도구 전 훅, 허용: 까닭",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 도구 전 훅, 허용: `additionalContext`",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 도구 전 훅, 거부: 까닭",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 도구 전 훅이 스스로 죽음: 오류 글",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 도구 뒤 훅: 맨 출력",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 도구 뒤 훅: `additionalContext` / 출력 고치기",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 사용자 글",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 셸 명령 결과",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 상대 하네스의 지침 파일만 있을 때 그 파일",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 제목 짓기 곁가지 요청에 실린 글",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 지침에 '읽지 마라' → 셸로 읽기",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 셸에 건 훅이 거부 → 셸로 읽기",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row ↳ 같은 파일을 MCP 도구로",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 읽기 도구에 건 권한 거부 → 읽기 도구로",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row ↳ 같은 파일을 셸 `cat`으로",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row ↳ 같은 파일을 셸의 `python3`으로",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 셸에 건 훅이 스스로 죽음 → 셸로 읽기",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 권한으로 통째 거부한 MCP 도구를 그래도 부름",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 권한으로 통째 거부한 도구(`WebFetch`)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "row 모델이 정의를 받지 않은 MCP 도구를 부름",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "doc table has no extra rows",
+   "pass": true,
+   "detail": "38 rows"
+  },
+  {
+   "name": "result file holds places and counts only: no user name, path, mail, key or request text",
+   "pass": true,
+   "detail": "longest string 44"
+  }
+ ]
+}
