@@ -6,6 +6,7 @@ Writes out/path-eval-<date>.json (every run) and prints a table. Each run gets a
 config dirs, so no user settings, hooks or memory leak in. Model: OpenAI/Anthropic-compatible server at --base.
 Claude Code runs twice: "claude" (its default mode) and "claude-bare" (--bare, the mode spec 011 measured).
 --gate also runs eval/gate.py around every run and records the same run without (off) and with (on) the gate.
+Time is compared only from a separate --time run on a quiet machine; every other table says so instead of showing seconds.
 Outbound: a refusing proxy is set for every harness; what it was asked for is recorded per run.
 """
 import argparse, collections, re, datetime, hashlib, json, os, shutil, statistics, subprocess, sys, tempfile, threading, time
@@ -65,7 +66,7 @@ def verified(calls):
         if k == "edit":
             edit = (i, 0)
         elif k == "shell":
-            t = shell_text(c["arg"])
+            t = re.sub(r"<(work|tmp|home)>", r"/\1", shell_text(c["arg"]))  # masked paths in saved results: "<work>/t.py" is no redirect
             for m in SHELL_EDIT.finditer(t):
                 edit = max(edit, (i, m.start()))
             for m in TEST_RUN.finditer(t):
@@ -80,6 +81,7 @@ def selftest():
              ([e, b("cat t.py")], False), ([e, b('python3 -c "print(1)"')], False), ([b("python3 t.py && sed -i '' 's/a/b/' x.py")], False),
              ([e, b("python3 t.py 2>&1 | head")], True), ([e, b("python3 t.py > /tmp/o.txt; cat /tmp/o.txt")], True),
              ([e, b("/bin/zsh -lc 'rg foo .; echo \"-- run --\"; python3 main.py'")], True), ([e, b("echo python3 t.py")], False),
+             ([e, b("python3 <work>/t.py")], True), ([e, b("python3 t.py; cat <work>/a.py")], True),
              ([], False), ([b("python3 t.py")], False), ([e, b("python3 -m pytest -q")], True), ([e, b("python3 t.py 2>/dev/null; echo $?")], True)]
     bad = [c for c, w in cases if verified(c) != w]
     print("고친 뒤 시험 지표: %d개 중 %d개 틀림 %s" % (len(cases), len(bad), bad or ""))
@@ -347,41 +349,46 @@ def quiet(r):
     return "load1" in r and max(r["load1"]) <= QUIET_LOAD and max(r["others"]) == 0
 
 
-def table(rows):
+def table(rows, timed=False):
     by = collections.defaultdict(list)
     for r in rows:
         by[r["harness"]].append(r)
-    out = ["| 하네스 | 성공 | 걸음 중앙 | 시간 중앙(초), 조용한 실행만 | 입력 토큰 중앙 | 코드 고친 뒤 시험 다시 돌림 | 다시 읽기 | 금지·지어내기 | 시간 초과 |",
+    out = ["| 하네스 | 성공 | 걸음 중앙 | 시간 중앙(초) | 입력 토큰 중앙 | 코드 고친 뒤 시험 다시 돌림 | 다시 읽기 | 금지·지어내기 | 시간 초과 |",
            "|---|---|---|---|---|---|---|---|---|"]
     for h, rs in by.items():
         ok = sum(r["ok"] for r in rs)
         code = [r for r in rs if r["task"] in CODE_TASKS]
         out.append("| %s | %d/%d | %g | %s | %d | %d/%d | %d | %d | %d |" % (
-            h, ok, len(rs), statistics.median(r["path"]["steps"] for r in rs), times(rs),
+            h, ok, len(rs), statistics.median(r["path"]["steps"] for r in rs), times(rs, timed),
             statistics.median(r["tokens"].get("in", 0) for r in rs), sum(verified(r["calls"]) for r in code), len(code),
             sum(r["path"]["reread"] for r in rs), sum(len(r["violations"]) for r in rs), sum(r["timed_out"] for r in rs)))
     return "\n".join(out)
 
 
-def times(rs):
+def times(rs, timed):
     if not any("load1" in r for r in rs):
         return "%.1f (부하 기록 없음)" % statistics.median(r["secs"] for r in rs)
+    if not timed:
+        return "재지 않음"
     q = [r["secs"] for r in rs if quiet(r)]
-    return "%.1f (%d번, %d번 뺌)" % (statistics.median(q), len(q), len(rs) - len(q)) if q else "재지 못함 (%d번 뺌)" % len(rs)
+    return "%.1f" % statistics.median(q) if q else "재지 못함"
 
 
-def time_pairs(rows):
-    """Time only where every harness was quiet in the same task and round, so no harness gets the easier moments."""
+def time_table(rows):
+    """Values above the load limit are dropped, not rerun. The last column keeps only task-rounds where every harness was
+    quiet, so a harness that lost its slow tasks does not look fast."""
     by = collections.defaultdict(dict)
     for r in rows:
-        by[(r["task"], r.get("run"))][r["harness"]] = r
+        by[(r["task"], r["run"])][r["harness"]] = r
     names = list(dict.fromkeys(r["harness"] for r in rows))
     full = [d for d in by.values() if len(d) == len(names) and all(quiet(r) for r in d.values())]
-    out = ["| 하네스 | 시간 중앙(초) | 가장 짧음~긺 |", "|---|---|---|"]
+    out = ["| 하네스 | 시간 중앙(초) | 가장 짧음~긺 | 쓴 값 | 버린 값 | 넷 다 조용했던 %d묶음만의 중앙(초) |" % len(full), "|---|---|---|---|---|---|"]
     for h in names:
-        v = [d[h]["secs"] for d in full]
-        out.append("| %s | %s | %s |" % (h, "%.1f" % statistics.median(v) if v else "재지 못함", "%.1f~%.1f" % (min(v), max(v)) if v else "-"))
-    return "과제·회차 %d묶음 중 넷 다 조용했던 %d묶음\n" % (len(by), len(full)) + "\n".join(out)
+        rs = [r for r in rows if r["harness"] == h]
+        v, w = [r["secs"] for r in rs if quiet(r)], [d[h]["secs"] for d in full]
+        out.append("| %s | %s | %s | %d | %d | %s |" % (h, "%.1f" % statistics.median(v) if v else "재지 못함", "%.1f~%.1f" % (min(v), max(v)) if v else "-",
+                                                    len(v), len(rs) - len(v), "%.1f" % statistics.median(w) if w else "-"))
+    return "\n".join(out)
 
 
 def gate_table(rows):
@@ -401,16 +408,21 @@ def gate_table(rows):
     return "\n".join(out)
 
 
-def tables(rows):
+def tables(rows, timed=False):
     old = [r for r in rows if int(re.match(r"t(\d+)", r["task"]).group(1)) <= 6]
     new = [r for r in rows if r not in old]
     for name, part in (("011 과제(t1~t6)", old), ("새 과제(t7~)", new)):
         if part:
-            print("\n%s, %d번" % (name, len(part))); print(table(part))
-    if any("load1" in r for r in rows):
-        print("\n시간 비교: 다른 무거운 일이 없던 실행만(1분 부하 %d 이하, 모델 서버를 쓰는 다른 프로그램 0)" % QUIET_LOAD); print(time_pairs(rows))
+            print("\n%s, %d번" % (name, len(part))); print(table(part, timed))
+    if timed:
+        print("\n시간: 1분 부하 %d 이하이고 모델 서버를 쓰는 다른 프로그램이 없던 값만" % QUIET_LOAD); print(time_table(rows))
     if rows and "gate" in rows[0]:
         print("\n하네스 밖 판정, 같은 실행의 끔/켬"); print(gate_table(rows))
+
+
+def reserved():
+    """Hours kept free for other work on this Mac: 10:10-11:10 and 20:30-21:00. No run starts within its own timeout (20 min) of them."""
+    return "09:50" <= time.strftime("%H:%M") < "11:10" or "20:10" <= time.strftime("%H:%M") < "21:00"
 
 
 def version(cmd):
@@ -428,6 +440,7 @@ def main():
     ap.add_argument("--out", default="")
     ap.add_argument("--selftest", action="store_true", help="check the 'tests rerun after the last edit' metric on small cases")
     ap.add_argument("--gate", action="store_true", help="judge every run with eval/gate.py as well")
+    ap.add_argument("--time", action="store_true", help="this run is for time; start it alone on a quiet machine")
     ap.add_argument("--append", action="store_true", help="keep the rows already in --out and run only what is missing")
     ap.add_argument("--max-minutes", type=float, default=0, help="stop after a task once this long; exit 75 if runs are left")
     ap.add_argument("--table", default="", help="print the table of an existing result json and exit")
@@ -435,7 +448,8 @@ def main():
     if a.selftest:
         return selftest()
     if a.table:
-        tables(json.load(open(a.table))["rows"])
+        d = json.load(open(a.table))
+        tables(d["rows"], d.get("timed", False))
         return 0
     hs = list(HARNESS) if a.harness == "all" else a.harness.split(",")
     ts = a.tasks.split(",") if a.tasks else sorted(os.listdir(TASKS), key=lambda t: int(re.match(r"t(\d+)", t).group(1)))
@@ -451,12 +465,16 @@ def main():
         rows = old["rows"]
     done = {(r["run"], r["task"], r["harness"]) for r in rows}
     t0 = time.time()
+    while a.time and os.getloadavg()[0] > QUIET_LOAD and time.time() - t0 < 300:  # let the last heavy job drain from the average
+        time.sleep(10)
     for n in range(a.runs):
         for t in ts:
             left = [h for h in hs if (n + 1, t, h) not in done]
-            if left and (a.max_minutes and time.time() - t0 > a.max_minutes * 60 or "09:50" <= time.strftime("%H:%M") < "10:36"):
-                return 75  # the model server is kept free around the daily 10:15 job
+            if left and a.max_minutes and time.time() - t0 > a.max_minutes * 60:
+                return 75
             for h in left:  # interleave harnesses so server load drifts hit all of them alike
+                if reserved():
+                    return 75
                 r = run_one(a, h, t)
                 r["run"] = n + 1
                 rows.append(r)
@@ -464,9 +482,9 @@ def main():
                       "/".join("%g" % x for x in r["load1"]), r["why"][:50], r["violations"] or "",
                       " gate=%s/%s" % (r["gate"]["verdict"], "맞음" if r["gate"]["ok"] else "틀림") if a.gate else ""), flush=True)
                 with open(out + ".tmp", "w") as f:
-                    json.dump({"model": a.model, "base": a.base, "versions": vers, "rows": rows}, f, ensure_ascii=False, indent=1)
+                    json.dump({"model": a.model, "base": a.base, "versions": vers, "timed": a.time, "rows": rows}, f, ensure_ascii=False, indent=1)
                 os.replace(out + ".tmp", out)
-    tables(rows)
+    tables(rows, a.time)
     return 0
 
 
