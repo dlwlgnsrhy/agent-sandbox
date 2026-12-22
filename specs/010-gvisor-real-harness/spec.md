@@ -1,6 +1,6 @@
 # 기능 010: 실제 하네스를 gVisor에서 + gVisor 성능 비용
 
-**상태**: 구현 2026-12-14 · **브랜치**: gvisor-real-harness · **지시**: career-12-14-5 (CAR-61)
+**상태**: 구현 2026-12-14 · **브랜치**: gvisor-real-harness
 
 ## 왜
 008은 001의 최소 루프만 gVisor에서 돌렸다. 실제 하네스(004, Claude Code)는 compose(runc)에서만 돌았고, gVisor의 성능 비용(시스템 호출이 많은 일)은 재지 않았다.
