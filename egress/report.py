@@ -28,6 +28,8 @@ def summarize(lines, prices=None):
         if r["decision"] == "deny":
             c["denied"] += 1
             c["why"][f"{r['target']}: {r.get('why', '')}"] += 1
+        elif r["decision"] == "allow" and r.get("path", "").endswith("/count_tokens"):   # answers no one and costs nothing
+            c["other"] += 1
         elif r["decision"] == "allow":
             c["llm" if r["kind"] == "llm" else "other"] += 1
             if r["kind"] == "llm":

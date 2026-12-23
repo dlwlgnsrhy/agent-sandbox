@@ -6,4 +6,4 @@ exec claude -p "$(cat /app/task.md)" \
   --permission-mode bypassPermissions \
   --output-format stream-json --verbose \
   --model "${CLAUDE_MODEL:-scripted-model}" \
-  --max-turns 30
+  --max-turns "${MAX_TURNS:-30}"

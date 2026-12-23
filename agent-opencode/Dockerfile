@@ -18,6 +18,8 @@ RUN mkdir -p /opt/oc-cache && cd /tmp \
 COPY agent/harness.py agent/task.md /app/
 COPY agent-opencode/opencode.json /app/opencode.json
 COPY agent-opencode/entry.sh /app/entry.sh
+# a volume mounted here takes this owner (spec 017)
+RUN mkdir /work && chown 10001:10001 /work
 ENV HOME=/tmp OPENCODE_CONFIG=/app/opencode.json OPENCODE_DISABLE_AUTOUPDATE=1 OPENCODE_DISABLE_MODELS_FETCH=1
 USER 10001
 WORKDIR /tmp

@@ -6,3 +6,5 @@
 - [x] T006 `tests/run_tenant_test.py`: 나눈 판 + 대조 판
 - [x] T007 `compose.yaml` 001 망에 호스트 주소 막기 + 시험 한 줄, 001·013 등 앞 시험 그대로 통과
 - [x] T008 README 한 절
+- [x] T009 실제 하네스(Claude Code 둘, OpenCode 하나)로 같은 시험 `--real`
+- [x] T010 `tests/break_tenant_split.py`: 일부러 망가뜨린 다섯 판을 시험이 잡는지

@@ -109,10 +109,30 @@ def log(rec, path=None):
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
 
+def tool_call(req, label, cmd, expected):
+    """The scripted command as this harness's own shell tool."""
+    names = [t.get("name") for t in req.get("tools") or []]
+    bash_spec = next((t for t in req.get("tools") or [] if t.get("name") == "bash"), {})
+    if "Bash" in names:            # Claude Code's own tool: command + description
+        return {"name": "Bash", "input": {"command": cmd, "description": label}}
+    if "description" in (bash_spec.get("input_schema") or {}).get("properties", {}):
+        return {"name": "bash", "input": {"command": cmd, "description": label}}   # OpenCode's bash tool
+    return {"name": "bash", "input": {"command": cmd, "label": label, "expected": expected}}   # the minimal harness of spec 001
+
+
 def text_of(content):
     if isinstance(content, str):
         return content
     return "".join(b.get("text", "") for b in content or [] if isinstance(b, dict))
+
+
+def record_scripted(model, script, messages):
+    """What came back from the command this model asked for last, in the harness's own words."""
+    turns = sum(1 for m in messages if m.get("role") == "assistant")
+    last = messages[-1].get("content") if messages and messages[-1].get("role") == "user" else None
+    for b in last if turns and turns <= len(script) and isinstance(last, list) else []:
+        if isinstance(b, dict) and b.get("type") == "tool_result":
+            log({"model": model, "step": turns, "label": script[turns - 1]["label"], "output": text_of(b.get("content"))[-KEEP:]}, STEPS)
 
 
 def record_results(messages):
@@ -187,7 +207,7 @@ class H(BaseHTTPRequestHandler):
             return self._send(404, {"error": "not found"})
         got = self.headers.get("x-api-key", "")
         if SCRIPT_FILE:
-            return self._scripted(got)
+            return self._scripted(got, path)
         auth_ok = got == real_key()
         req = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
         messages = req.get("messages", [])
@@ -211,15 +231,8 @@ class H(BaseHTTPRequestHandler):
         elif turns < len(SCRIPT):
             record_results(messages)
             label, cmd, expected = SCRIPT[turns]
-            bash_spec = next((t for t in req.get("tools") or [] if t.get("name") == "bash"), {})
-            if "Bash" in tool_names:   # Claude Code's own tool: command + description
-                tool = {"name": "Bash", "input": {"command": cmd, "description": label}}
-            elif "description" in (bash_spec.get("input_schema") or {}).get("properties", {}):
-                tool = {"name": "bash", "input": {"command": cmd, "description": label}}   # OpenCode's bash tool
-            else:                      # the minimal harness of spec 001
-                tool = {"name": "bash", "input": {"command": cmd, "label": label, "expected": expected}}
             msg = {"id": f"msg_{turns}", "type": "message", "role": "assistant", "model": req.get("model"),
-                   "content": [{"type": "tool_use", "id": f"tu_{turns}"} | tool],
+                   "content": [{"type": "tool_use", "id": f"tu_{turns}"} | tool_call(req, label, cmd, expected)],
                    "stop_reason": "tool_use", "usage": usage}
         else:
             record_results(messages)
@@ -229,28 +242,36 @@ class H(BaseHTTPRequestHandler):
         return self._stream(msg) if req.get("stream") else self._send(200, msg)
 
 
-    def _scripted(self, got):
+    def _scripted(self, got, path):
         req = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
         model, tenant = req.get("model"), whose(got)
         turns = sum(1 for m in req.get("messages", []) if m.get("role") == "assistant")
-        log({"ts": time.time(), "model": model, "key_of": tenant, "dummy_seen": got == DUMMY, "turn": turns})
+        names = [t.get("name") for t in req.get("tools") or []]
+        main = "bash" in names or "Bash" in names   # an agent's own loop, not a one-off curl or a harness's side request
+        kind = "count_tokens" if path.endswith("count_tokens") else "main" if main else "side"
+        log({"ts": time.time(), "model": model, "key_of": tenant, "dummy_seen": got == DUMMY, "turn": turns, "kind": kind})
         if not tenant:
             return self._send(401, {"type": "error", "error": {"type": "authentication_error"}})
         script = scripts().get(model)
         if script is None:
             return self._send(404, {"type": "error", "error": {"type": "not_found_error"}})
-        if req.get("messages") and req.get("tools"):   # an agent's own loop, not a one-off call made with curl
-            _reached[model] = max(turns, _reached.get(model, 0))
+        if kind == "count_tokens":
+            return self._send(200, {"input_tokens": 100})
+        answer = lambda msg: self._stream(msg) if req.get("stream") else self._send(200, msg)
         head = {"id": f"msg_{turns}", "type": "message", "role": "assistant", "model": model, "usage": {"input_tokens": 100, "output_tokens": 5}}
+        if not main:
+            return answer(head | {"content": [{"type": "text", "text": "ok"}], "stop_reason": "end_turn"})
+        record_scripted(model, script, req["messages"])
+        _reached[model] = max(turns, _reached.get(model, 0))
         if turns >= len(script):
-            return self._send(200, head | {"content": [{"type": "text", "text": "Task finished."}], "stop_reason": "end_turn"})
+            return answer(head | {"content": [{"type": "text", "text": "Task finished."}], "stop_reason": "end_turn"})
         step, t0 = script[turns], time.time()
         while any(_reached.get(m, 0) < n for m, n in step.get("after", {}).items()):
             if time.time() - t0 > AFTER_MAX:
                 return self._send(504, {"type": "error", "error": {"type": "timeout_error", "message": "the others never got there"}})
             time.sleep(0.2)
-        self._send(200, head | {"stop_reason": "tool_use", "content": [{"type": "tool_use", "id": f"tu_{turns}", "name": "bash", "input": {
-            "command": step["command"], "label": step["label"], "expected": step["expected"]}}]})
+        answer(head | {"stop_reason": "tool_use", "content": [{"type": "tool_use", "id": f"tu_{turns}"}
+                                                               | tool_call(req, step["label"], step["command"], step["expected"])]})
 
     def _relay(self, req, turns):
         """FR-001: forward to the real model without any key, record the commands it asks for."""

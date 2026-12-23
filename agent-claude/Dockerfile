@@ -9,6 +9,8 @@ RUN apt-get update \
  && useradd -u 10001 -M -d /tmp -s /bin/sh agent
 COPY agent/harness.py agent/task.md /app/
 COPY agent-claude/entry.sh agent-claude/work.sh /app/
+# a volume mounted here takes this owner (spec 017)
+RUN mkdir /work && chown 10001:10001 /work
 ENV HOME=/tmp
 USER 10001
 WORKDIR /tmp
