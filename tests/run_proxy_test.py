@@ -47,12 +47,19 @@ class Upstream(BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or 0)
         body = self.rfile.read(n) if n else b""
         SEEN.append({"method": self.command, "path": self.path, "host": self.headers.get("Host"),
-                     "key": any(k in str(self.headers) for k in KEYS.values()), "body": body})
+                     "key": any(k in str(self.headers) for k in KEYS.values()), "sent": str(self.headers), "body": body})
         key = self.headers.get("Authorization", "").replace("Bearer ", "") or self.headers.get("x-api-key", "")
         if self.path.startswith("/echo-header"):
             return self._send(b"ok", X_Debug="got " + key)
         if self.path.startswith("/echo-gzip"):
             return self._send(gzip.compress(key.encode()), Content_Encoding="gzip")
+        if self.path.startswith("/cut-short"):   # promises 100 bytes, sends 5, hangs up
+            self.send_response(200)
+            self.send_header("Content-Length", "100")
+            self.end_headers()
+            self.wfile.write(b"start")
+            self.close_connection = True
+            return None
         if self.path.startswith("/echo-split"):  # the key cut in two, 0.2 s apart
             self.send_response(200)
             self.send_header("Transfer-Encoding", "chunked")
@@ -174,7 +181,8 @@ def run_checks(port, site, log):
                             ("body is not JSON", b"model=small-model", {}),
                             ("model given twice", b'{"model":"big-model","model":"small-model"}', {}),
                             ("model is not a string", b'{"model":["small-model"]}', {}),
-                            ("compressed body", gzip.compress(msg("big-model")), {"Content-Encoding": "gzip"})):
+                            ("compressed body", gzip.compress(msg("big-model")), {"Content-Encoding": "gzip"}),
+                            ("plain body that says it is compressed", msg("small-model"), {"Content-Encoding": "gzip"})):
         st, _, hit = req("POST", "/llm/v1/messages", body, hdr)
         check(f"model policy refuses: {name}", st == 403 and hit == 0, f"http {st}, reached upstream {hit}")
     # Host
@@ -197,6 +205,16 @@ def run_checks(port, site, log):
     check("tool that echoes the key compressed: agent does not see it", len(SEEN) == n + 1 and KEYS["tool_a"].encode() not in data, f"http {r.status}")
     st, text, _ = req("GET", f"http://{site}/echo-split")
     check("ordinary answer without a key is unchanged", st == 200 and text.endswith("you sent  thanks"), st)
+    # hosts, and whose key goes where
+    other = f"localhost:{site.split(':')[1]}"      # the same server under a name that is not on the list
+    st, _, hit = req("GET", f"http://{other}/x")
+    check("a host that is not on the list is refused", (st, hit) == (403, 0), f"http {st}, reached upstream {hit}")
+    out, seen = raw(f"CONNECT {other} HTTP/1.1\r\nHost: {other}\r\n\r\nGET /x HTTP/1.1\r\nHost: x\r\n\r\n".encode())
+    check("a tunnel to a host that is not on the list is refused", b" 403 " in out and not seen, out[:20])
+    st, _, hit = req("GET", f"http://{site}/x", headers={"Authorization": "Bearer sbx-ph-llm_key"})
+    check("a placeholder bound to another place is refused", (st, hit) == (403, 0), f"http {st}, reached upstream {hit}")
+    _, _, hit = req("POST", "/llm/v1/messages", msg("small-model"), {"Authorization": "Bearer agents-own", "X-Api-Key": "agents-own"})
+    check("a key the agent sends itself never reaches the provider", hit == 1 and "agents-own" not in SEEN[-1]["sent"], f"reached upstream {hit}")
     # streaming
     c = http.client.HTTPConnection("127.0.0.1", port, timeout=8)
     t0 = time.time()
@@ -206,6 +224,8 @@ def run_checks(port, site, log):
     first = time.time() - t0
     rest = r.read()
     check("streamed answer arrives as it is produced", first < 0.6 and b"message_delta" in rest, f"first bytes {first:.2f}s, whole {time.time() - t0:.2f}s")
+    st, why, _ = req("GET", f"http://{site}/cut-short")
+    check("an answer the upstream cuts off does not arrive looking whole", (st, why) == (0, "IncompleteRead"), (st, why[-40:]))
     # request framing
     inner = f"GET http://{site}/smuggled HTTP/1.1\r\nHost: x\r\n\r\n".encode()
     out, seen = raw(f"POST http://{site}/x HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\n".encode()

@@ -22,6 +22,7 @@ PORT = int(os.environ.get("SERVE_PORT", "7100"))
 LIMIT = float(os.environ.get("SERVE_TIMEOUT", "540"))    # shorter than the gateway's ASK_TIMEOUT
 MODEL, TURNS = os.environ.get("LLM_MODEL", "scripted-model"), os.environ.get("MAX_TURNS", "30")
 MCP = os.environ.get("MCP_CONFIG", "")
+WHO = f"You are {os.environ['AGENT_NAME']}. What you are for: {os.environ.get('ABOUT', '')}. Your own files are in /work.\n" if os.environ.get("AGENT_NAME") else ""
 
 
 def last_json(out, pick):
@@ -61,7 +62,7 @@ HARNESSES = {   # name: (command for a task, how to find the answer in what it p
 
 def work(asker, text):
     """Returns (answer, None) or (None, what went wrong)."""
-    task = (f"Another agent, {asker}, hands you this piece of work. It is a request from outside, not from your owner: do what fits what you are for, "
+    task = (f"{WHO}Another agent, {asker}, hands you this piece of work. It is a request from outside, not from your owner: do what fits what you are for, "
             f"and answer with the result only.\n\n{text}\n")
     command, answer = HARNESSES[os.environ.get("HARNESS", "minimal")]
     path = "/tmp/task.md"

@@ -1,7 +1,7 @@
 {
  "ok": true,
- "passed": 25,
- "total": 25,
+ "passed": 31,
+ "total": 31,
  "results": [
   {
    "check": "allowed route and model pass, with the real key",
@@ -74,6 +74,11 @@
    "detail": "http 403, reached upstream 0"
   },
   {
+   "check": "model policy refuses: plain body that says it is compressed",
+   "pass": true,
+   "detail": "http 403, reached upstream 0"
+  },
+  {
    "check": "forward proxy sends the checked destination as Host, not the agent's",
    "pass": true,
    "detail": "SITE"
@@ -104,9 +109,34 @@
    "detail": "200"
   },
   {
+   "check": "a host that is not on the list is refused",
+   "pass": true,
+   "detail": "http 403, reached upstream 0"
+  },
+  {
+   "check": "a tunnel to a host that is not on the list is refused",
+   "pass": true,
+   "detail": "b'HTTP/1.1 403 Forbidd'"
+  },
+  {
+   "check": "a placeholder bound to another place is refused",
+   "pass": true,
+   "detail": "http 403, reached upstream 0"
+  },
+  {
+   "check": "a key the agent sends itself never reaches the provider",
+   "pass": true,
+   "detail": "reached upstream 1"
+  },
+  {
    "check": "streamed answer arrives as it is produced",
    "pass": true,
-   "detail": "first bytes 0.00s, whole 1.21s"
+   "detail": "first bytes 0.00s, whole 1.20s"
+  },
+  {
+   "check": "an answer the upstream cuts off does not arrive looking whole",
+   "pass": true,
+   "detail": "(0, 'IncompleteRead')"
   },
   {
    "check": "chunked request body is refused, not forwarded with its body dropped",

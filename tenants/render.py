@@ -120,6 +120,8 @@ def render(doc, out, flat=False):
                 if spec.get("card"):
                     callers[-1]["card"] = {**spec["card"], "at": f"{net[3]}:{SERVE_PORT}"}
                 services[a] = agent_service(spec, {a: {"ipv4_address": str(net[3])}}, f"work-{a}", f"team-{t}")
+                if spec.get("card"):
+                    services[a]["environment"] |= {"AGENT_NAME": a, "ABOUT": spec["card"]["about"]}
                 where[a] = {"tenant": t, "agent_ip": str(net[3]), "gateway_ip": str(net[2]), "host_ip": str(net[1]), "gateway": f"egress-{t}"}
             policies[f"callers-{t}.json"] = {"tenant": t, "callers": callers}
             services[f"egress-{t}"] = gateway(on, f"llm_key_{t}", sorted(keys), {"CALLERS_FILE": "/policy/callers.json"},
