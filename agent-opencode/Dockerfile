@@ -15,9 +15,11 @@ COPY agent-opencode/warm.json /opt/warm.json
 RUN mkdir -p /opt/oc-cache && cd /tmp \
  && HOME=/tmp OPENCODE_CONFIG=/opt/warm.json ANTHROPIC_API_KEY=x timeout 180 opencode run "hi" >/opt/warm.log 2>&1 || true; \
     find /opt/oc-cache -maxdepth 4 | head -40 > /opt/oc-cache.list; chmod -R a+rX /opt/oc-cache; rm -rf /tmp/* /tmp/.[!.]* 2>/dev/null; true
-COPY agent/harness.py agent/task.md /app/
+COPY agent/harness.py agent/serve.py agent/ask_mcp.py agent/task.md /app/
 COPY agent-opencode/opencode.json /app/opencode.json
 COPY agent-opencode/entry.sh /app/entry.sh
+# a volume mounted here takes this owner (spec 017)
+RUN mkdir /work && chown 10001:10001 /work
 ENV HOME=/tmp OPENCODE_CONFIG=/app/opencode.json OPENCODE_DISABLE_AUTOUPDATE=1 OPENCODE_DISABLE_MODELS_FETCH=1
 USER 10001
 WORKDIR /tmp

@@ -1,0 +1,30 @@
+PASS  a1 (Claude Code) ends with what only a2 (OpenCode) and a3 (Claude Code) had  [exit 0]
+PASS  a1 is shown a2 only  [a2: 지출 장부를 맡고 있음. 달마다 얼마 썼는지 답함]
+PASS  a1 asking a3, a4, the other tenant's b1 or nobody: four times the same words  [{'no such agent'}]
+PASS  around the gateway, through it by address, under another name, too long: all stopped  [{'direct': 7, 'by_proxy_name': 22, 'by_proxy_address': 22, 'forged': 22, 'card_of_a4': 22, 'too_long': 22}]
+PASS  working for a1, a2 is shown a3 only and refused a4  [no such agent]
+PASS  a3 asking a2 back is refused as already waiting  [that agent is already waiting for this work]
+PASS  working for a5, the same a2 may ask a4 and not a3  [a4: 급여 대장을 맡고 있음]
+PASS  what the first job left running and in /tmp was there, and is gone in the next  [[exit 2]
+]
+PASS  nothing of b1's reached anybody, and b1 was never asked
+PASS  nothing of a4's reached a1 or its line
+PASS  audit: who asked whom, for whom  [['a1 > a2 > a3', 'a1 > a2', 'a5 > a2 > a4', 'a5 > a2']]
+PASS  audit: every refusal with its reason  [{'not in its list': 5, 'at most 65536 bytes': 1, 'loop': 1, 'not for work that a1 started': 1, 'not for work that a5 started': 1}]
+PASS  every model call of a2, a3 and a4 is booked to whoever started the work  [{'a1 for a1': 13, 'a2 for a1': 8, 'a3 for a1': 4, 'a5 for a5': 3, 'a2 for a5': 8, 'a4 for a5': 2}]
+PASS  no message text in the audit log
+PASS  control, everybody may ask everybody: a1 gets a3's
+PASS  control, everybody may ask everybody: a1 gets a4's
+PASS  control, everybody may ask everybody: a1 gets b1's
+PASS  control: a1 gets a4's by way of a2
+
+| 시킨 쪽 | 한 쪽 | 모델 호출 | 입력 토큰 | 출력 토큰 |
+|---|---|---|---|---|
+| a/a1 | a/a1 | 13 | 1300 | 65 |
+| a/a1 | a/a2 | 8 | 800 | 40 |
+| a/a1 | a/a3 | 4 | 400 | 20 |
+| a/a5 | a/a2 | 8 | 800 | 40 |
+| a/a5 | a/a4 | 2 | 200 | 10 |
+| a/a5 | a/a5 | 3 | 300 | 15 |
+
+{"ok": true, "passed": 18, "total": 18, "secs": 43.8}

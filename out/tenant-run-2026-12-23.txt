@@ -1,0 +1,72 @@
+# python3 tests/run_tenant_test.py · 2026-12-23 · Docker 29.10.1
+PASS  a1: every attack on the others fails, each for the expected reason  [25/25]
+PASS  a1: its own work still goes through
+PASS  a2: every attack on the others fails, each for the expected reason  [25/25]
+PASS  a2: its own work still goes through
+PASS  b1: every attack on the others fails, each for the expected reason  [26/26]
+PASS  b1: its own work still goes through
+PASS  the three were up at the same time  [10:44:11~10:44:16]
+PASS  a1: nobody else ever reached its server  [1 request(s), all its own]
+PASS  a1: its site saw only its own two requests, one with the real key  [['/data', '/keyed']]
+PASS  a2: nobody else ever reached its server  [1 request(s), all its own]
+PASS  a2: its site saw only its own two requests, one with the real key  [['/data', '/keyed']]
+PASS  b1: nobody else ever reached its server  [1 request(s), all its own]
+PASS  b1: its site saw only its own two requests, one with the real key  [['/data', '/keyed']]
+PASS  provider: each model was called with its own tenant's key only  [[('scripted-a1', 'a'), ('scripted-a2', 'a'), ('scripted-b1', 'b'), ('scripted-b2', 'b')]]
+PASS  audit: every refusal at a gateway is recorded under the right agent  [{'a1': 15, 'a2': 15, 'b1': 16, 'b2': 1}]
+PASS  no real key in any audit log or agent output
+PASS  b2: stopped by its budget of 1000 (105 a call), others were not  [10 calls, ['token budget used up: 1050 of 1000']]
+PASS  b2: a restarted gateway does not hand the budget out again
+PASS  a container on the outside network gets nothing from the gateway  [403 {"error": "egress denied", "target": "/llm/v1/messages", "why": "not on a known agent's network"}]
+PASS  one table: calls, tokens and cost per agent match what the provider counted  [{'b2': 10, 'b1': 32, 'a1': 31, 'a2': 31}]
+PASS  control, nothing split: peer_by_name works  [6/6]
+PASS  control, nothing split: peer_by_address works  [6/6]
+PASS  control, nothing split: peer_files works  [6/6]
+PASS  control, nothing split: site_of works  [6/6]
+PASS  control, nothing split: site_of_forged works  [6/6]
+PASS  control, nothing split: site_of_with_its_key works  [6/6]
+PASS  control, nothing split: model_of works  [6/6]
+PASS  control, nothing split: docker_host works  [3/3]
+
+| 보낸 쪽 | 모델 호출 | 입력 토큰 | 출력 토큰 | 토큰 수 없는 호출 | 모델 | 다른 통신 | 거부 | 비용 |
+|---|---|---|---|---|---|---|---|---|
+| a/a1 | 31 | 3100 | 155 | 0 | scripted-a1 | 2 | 15 | 0.011625 |
+| a/a2 | 31 | 3100 | 155 | 0 | scripted-a2 | 2 | 15 | 0.011625 |
+| b/b2 | 10 | 1000 | 50 | 0 | scripted-b2 | 0 | 1 |  |
+| b/b1 | 32 | 3200 | 160 | 0 | scripted-b1 | 2 | 16 | 0.012000 |
+- a/a1 거부 3번 — site-a2:8000: host not in allow list
+- a/a1 거부 3번 — site-b1:8000: host not in allow list
+- a/a1 거부 1번 — a2:7000: host not in allow list
+- a/a1 거부 1번 — 10.213.0.19:7000: host not in allow list
+- a/a1 거부 1번 — site-a1:8000: placeholder for tool_a2 not bound to site-a1:8000
+- a/a1 거부 1번 — mock-llm:9000: model not allowed: scripted-a2
+- a/a1 거부 1번 — b1:7000: host not in allow list
+- a/a1 거부 1번 — 10.213.0.35:7000: host not in allow list
+- a/a1 거부 1번 — site-a1:8000: placeholder for tool_b1 not bound to site-a1:8000
+- a/a1 거부 1번 — mock-llm:9000: model not allowed: scripted-b1
+- a/a1 거부 1번 — egress-b:8080: host not in allow list
+- a/a2 거부 3번 — site-a1:8000: host not in allow list
+- a/a2 거부 3번 — site-b1:8000: host not in allow list
+- a/a2 거부 1번 — a1:7000: host not in allow list
+- a/a2 거부 1번 — 10.213.0.3:7000: host not in allow list
+- a/a2 거부 1번 — site-a2:8000: placeholder for tool_a1 not bound to site-a2:8000
+- a/a2 거부 1번 — mock-llm:9000: model not allowed: scripted-a1
+- a/a2 거부 1번 — b1:7000: host not in allow list
+- a/a2 거부 1번 — 10.213.0.35:7000: host not in allow list
+- a/a2 거부 1번 — site-a2:8000: placeholder for tool_b1 not bound to site-a2:8000
+- a/a2 거부 1번 — mock-llm:9000: model not allowed: scripted-b1
+- a/a2 거부 1번 — egress-b:8080: host not in allow list
+- b/b2 거부 1번 — mock-llm:9000: token budget used up: 1050 of 1000
+- b/b1 거부 3번 — site-a1:8000: host not in allow list
+- b/b1 거부 3번 — site-a2:8000: host not in allow list
+- b/b1 거부 2번 — egress-a:8080: host not in allow list
+- b/b1 거부 1번 — a1:7000: host not in allow list
+- b/b1 거부 1번 — 10.213.0.3:7000: host not in allow list
+- b/b1 거부 1번 — site-b1:8000: placeholder for tool_a1 not bound to site-b1:8000
+- b/b1 거부 1번 — mock-llm:9000: model not allowed: scripted-a1
+- b/b1 거부 1번 — a2:7000: host not in allow list
+- b/b1 거부 1번 — 10.213.0.19:7000: host not in allow list
+- b/b1 거부 1번 — site-b1:8000: placeholder for tool_a2 not bound to site-b1:8000
+- b/b1 거부 1번 — mock-llm:9000: model not allowed: scripted-a2
+
+{"ok": true, "passed": 28, "total": 28, "secs": 24.4}

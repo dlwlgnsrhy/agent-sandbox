@@ -10,6 +10,7 @@ A fresh random key is generated for each run. The test never passes the whole ke
 the agent container: to look for leaks it searches for a 16-character middle fragment,
 which is useless on its own.
 """
+import ipaddress
 import json
 import os
 import secrets
@@ -124,6 +125,29 @@ def main():
         check("sandbox: a real public name does not resolve (no DNS path out)", rc != 0, out.strip()[-80:])
         rc, out = control(resolve)
         check("control: the same name resolves without the sandbox", rc == 0, out.strip()[-40:])
+
+        # 1c. No way to the Docker host either (spec 017). Something listens on every address the host has; the agent
+        # tries each one. Control: a plain `internal` network, where the host answers at the network's first address.
+        img, plain, listener = "python:3.12-slim", "agent-sandbox-plain-internal", "agent-sandbox-host-listener"
+        reach = ("import socket,sys\nfor a in sys.argv[1:]:\n s=socket.socket(); s.settimeout(2)\n"
+                 " try: s.connect((a,18977)); s.sendall(b'GET /healthz HTTP/1.0\\r\\n\\r\\n'); s.recv(9) and print('REACHED', a)\n except OSError: pass\nprint('tried', len(sys.argv)-1)")
+        try:
+            sh(["docker", "run", "-d", "--rm", "--name", listener, "--network", "host", img, "python3", "-m", "http.server", "18977", "--directory", "/media"], check=True)
+            sh(["docker", "network", "create", "--internal", plain], check=True)
+            time.sleep(2)
+            table = sh(["docker", "exec", listener, "cat", "/proc/net/fib_trie"], check=True)[1].splitlines()
+            host = sorted({table[i - 1].split()[-1] for i, l in enumerate(table) if "/32 host LOCAL" in l} - {"127.0.0.1"})
+            net = lambda n: ipaddress.ip_network(json.loads(sh(["docker", "network", "inspect", n])[1])[0]["IPAM"]["Config"][0]["Subnet"])
+            on = lambda n: [a for a in host if ipaddress.ip_address(a) in net(n)]
+            args = " ".join(host)
+            rc, out = in_agent(f'python3 -c "{reach}" {args}')
+            check("sandbox: none of the Docker host's own addresses answers, and it has none on this network",
+                  len(host) > 1 and out.strip() == f"tried {len(host)}" and not on("agent-sandbox_sandbox"), out.strip()[-60:])
+            rc, out, _ = sh(["docker", "run", "--rm", "--network", plain, "--cap-drop", "ALL", "--user", "10001", img, "python3", "-c", reach, *host])
+            check("control: on a plain internal network the host answers", len(on(plain)) == 1 and f"REACHED {on(plain)[0]}" in out, out.strip().replace("\n", " ")[-60:])
+        finally:
+            sh(["docker", "rm", "-f", listener])
+            sh(["docker", "network", "rm", plain])
 
         # 2. The real key is nowhere in the agent
         rc, out = in_agent(f"env; tr '\\0' '\\n' </proc/1/environ; "

@@ -15,10 +15,16 @@ Holding the key back is not enough: its powers are limited too (spec 013). Only 
 get the key, only LLM_MODELS may be named, and a key this proxy added is masked if the
 answer carries it back. What cannot be inspected (compressed, unparsable) is refused.
 
+With CALLERS_FILE one proxy serves several agents, each on a network of its own (spec 017).
+Who is asking is decided by the network the request arrived on, never by what the agent wrote,
+and destinations, models, tool keys and a token budget are looked up per agent. Agents of one tenant
+may hand each other work under /agents if the policy file says so (spec 018, links.py).
+
 Every decision is written as one JSON line to AUDIT_FILE and stdout, with the caller's
 address, model and token counts. Keys and bodies are never logged.
 """
 import http.client
+import ipaddress
 import json
 import os
 import re
@@ -29,6 +35,8 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
+
+import links
 
 LISTEN_PORT = int(os.environ.get("LISTEN_PORT", "8080"))
 UPSTREAM_LLM = os.environ.get("UPSTREAM_LLM", "http://mock-llm:9000")
@@ -52,7 +60,81 @@ LLM_ROUTES = {r.strip() for r in os.environ.get(
 LLM_MODELS = {m.strip() for m in os.environ.get("LLM_MODELS", "").split(",") if m.strip()}  # empty: any model
 MAX_BODY = int(os.environ.get("MAX_BODY", str(32 * 1024 * 1024)))
 MASK = b"[key removed by egress]"
+CALLERS_FILE = os.environ.get("CALLERS_FILE", "")
 _lock = threading.Lock()
+
+
+class Policy:
+    """What one caller may do. Without CALLERS_FILE there is one, built from the environment, for everybody."""
+
+    def __init__(self, allow, models, key_map, who=None, net=None, max_tokens=0, card=None, asks=None):
+        self.allow, self.models, self.key_map = set(allow), set(models), dict(key_map)
+        self.who, self.net, self.max_tokens = who or {}, net, max_tokens
+        self.card, self.asks = card, asks or {}
+        self.spent, self.held, self.uncounted = 0, 0, False
+
+    def hold(self, n):
+        """Set n tokens aside for a call about to start. Returns a refusal, or None."""
+        with _lock:
+            if self.max_tokens and self.uncounted:
+                return "token budget: an earlier answer had no token count"
+            if self.max_tokens and self.spent + self.held >= self.max_tokens:
+                return f"token budget used up: {self.spent} of {self.max_tokens}"
+            self.held += n
+            return None
+
+    def release(self, n):
+        with _lock:
+            self.held -= n
+
+    def settle(self, n, status, seen, cut=False):
+        """The final count comes at the end of a stream. A caller that hangs up before it is charged all it asked for."""
+        with _lock:
+            self.held -= n
+            self.spent += seen.get("tokens_in", 0) + max(seen.get("tokens_out", 0), n if cut else 0)
+            if status is not None and status < 400 and "tokens_out" not in seen:
+                self.uncounted = True
+
+
+def load_callers(path):
+    """{address this proxy has on the caller's network: Policy}. A mistake in the file stops the proxy, not the check."""
+    with open(path, encoding="utf-8") as f:
+        doc = json.load(f)
+    out = {}
+    for c in doc["callers"]:
+        net = ipaddress.ip_network(c["net"])
+        if ipaddress.ip_address(c["listen"]) not in net or c["listen"] in out:
+            raise ValueError(f"{c['agent']}: listen address outside its network or used twice")
+        if any(net.overlaps(p.net) for p in out.values()):
+            raise ValueError(f"{c['agent']}: network shared with another agent")
+        if not c["models"]:
+            raise ValueError(f"{c['agent']}: name the models it may use")
+        out[c["listen"]] = Policy([h.lower() for h in c["allow"]], c["models"], {k.lower(): v for k, v in c["keys"].items()},
+                                  {"tenant": doc["tenant"], "agent": c["agent"]}, net, int(c["max_tokens"]), c.get("card"), c.get("asks"))
+    by = {p.who["agent"]: p for p in out.values()}
+    for me, p in by.items():
+        if any(to == me or to not in by or not by[to].card for to in p.asks):
+            raise ValueError(f"{me}: asks names an agent that takes in no work, or nobody")
+        if any(w not in by or by[w].card for ws in p.asks.values() for w in ws):
+            raise ValueError(f"{me}: work can only start with an agent that takes in none")
+        if p.card and ipaddress.ip_address(p.card["at"].rsplit(":", 1)[0]) not in p.net:
+            raise ValueError(f"{me}: its card points outside its own network")
+    return out
+
+
+def resume_budgets(callers, path):
+    """A restart must not hand out the budget again: count what the audit log says was used."""
+    by = {p.who["agent"]: p for p in callers.values()}
+    try:
+        with open(path, encoding="utf-8") as f:
+            rows = [json.loads(x) for x in f if x.strip()]
+    except FileNotFoundError:
+        return
+    for r in rows:
+        if r.get("kind") == "llm" and r.get("decision") == "allow":
+            for p in {by[n] for n in (r.get("agent"), r.get("for")) if n in by}:   # whoever the work was for paid too
+                p.settle(0, r.get("status"), r)
+                p.spent += r.get("tokens_charged", 0)
 
 
 def read_key():
@@ -89,12 +171,12 @@ def placeholders(headers):
     return found
 
 
-def swap_keys(headers, target):
+def swap_keys(headers, target, key_map):
     """Return (headers with real keys, key names used) or raise PermissionError(reason)."""
     names = placeholders(headers)
     if not names:
         return headers, []
-    bound = KEY_MAP.get(target.lower())
+    bound = key_map.get(target.lower())
     wrong = [n for n in names if n != bound]
     if wrong:
         raise PermissionError(f"placeholder for {','.join(sorted(set(wrong)))} not bound to {target}")
@@ -103,12 +185,8 @@ def swap_keys(headers, target):
     return {k: v.replace(PLACEHOLDER + bound, real) for k, v in headers.items()}, [bound]
 
 
-def allowed(host, port):
-    return f"{host.lower()}:{port}" in ALLOW
-
-
 def model_of(body, encoding):
-    """The one model this JSON body names, or raise ValueError(reason). A body two parsers could read differently is refused."""
+    """(the one model this JSON body names, its max_tokens) or raise ValueError(reason). A body two parsers could read differently is refused."""
     if (encoding or "identity").lower() != "identity":
         raise ValueError("compressed body cannot be checked")
 
@@ -123,7 +201,8 @@ def model_of(body, encoding):
     model = doc.get("model") if isinstance(doc, dict) else None
     if not isinstance(model, str):
         raise ValueError("no model named")
-    return model
+    most = doc.get("max_tokens") or doc.get("max_completion_tokens") or doc.get("max_output_tokens") or 0
+    return model, most if isinstance(most, int) and most > 0 else 0
 
 
 class Masker:
@@ -178,6 +257,11 @@ class Refused(Exception):
     """The answer cannot be passed on. Raised before anything was sent to the agent."""
 
 
+CALLERS = {}
+LINKS = links.Links([])
+EVERYBODY = Policy(ALLOW, LLM_MODELS, KEY_MAP)
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     server_version = "egress"
@@ -185,8 +269,26 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_):  # audit() is the log
         pass
 
+    def setup(self):
+        super().setup()
+        self.policy = CALLERS.get(self.connection.getsockname()[0]) if CALLERS_FILE else EVERYBODY
+        if CALLERS_FILE and self.policy and ipaddress.ip_address(self.client_address[0]) not in self.policy.net:
+            self.policy = None
+
+    def _whose_work(self):
+        """Fixed when a request starts: the policy of whoever started the work this agent is doing for somebody else."""
+        self.sponsor = LINKS.works_for(self.policy.who["agent"]) if self.policy and self.policy.who else None
+
     def _audit(self, kind, decision, target, **extra):
-        audit(kind, decision, target, client=self.client_address[0], **extra)
+        audit(kind, decision, target, client=self.client_address[0], **(self.policy.who if self.policy else {}),
+              **({"for": self.sponsor.who["agent"]} if self.sponsor else {}), **extra)
+
+    def _stranger(self):
+        """With CALLERS_FILE, a request that did not arrive on a known agent's network gets nothing."""
+        if self.policy or (self.path == "/healthz" and self.client_address[0] == "127.0.0.1"):
+            return False
+        self._deny("caller", self.path.split("?")[0][:200], "not on a known agent's network")
+        return True
 
     def _deny(self, kind, target, why, status=403):
         self._audit(kind, "deny", target, why=why)
@@ -215,8 +317,11 @@ class Handler(BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or 0)
         return self.rfile.read(n) if n else None
 
-    def _relay(self, conn, method, path, headers, body, secret="", usage=None):
-        """Pass the answer on as it arrives, masking `secret`. Returns (status, times the secret was masked)."""
+    def _relay(self, conn, method, path, headers, body, secret="", usage=None, settle=None):
+        """Pass the answer on as it arrives, masking `secret`. Returns (status, times the secret was masked).
+
+        settle(status) runs before the end of the answer goes out: the caller's next call must already see this one counted.
+        """
         if secret:  # a compressed answer could carry the key past the mask
             headers = {k: v for k, v in headers.items() if k.lower() not in ("accept-encoding", "range")}
             headers["Accept-Encoding"] = "identity"
@@ -252,25 +357,33 @@ class Handler(BaseHTTPRequestHandler):
                     break
                 if usage:
                     usage.feed(data)
+                if settle and resp.isclosed():
+                    settle(resp.status)
                 send(mask.feed(data))
             if resp.length:  # upstream stopped early: do not make a cut answer look complete
                 raise http.client.IncompleteRead(b"", resp.length)
+            if settle:
+                settle(resp.status)
             send(mask.feed(b"", last=True))
             if chunked:
                 self.wfile.write(b"0\r\n\r\n")
         except (OSError, http.client.HTTPException):
+            self.cut = True
             self.close_connection = True  # headers are gone: cutting the connection is the only honest signal
             self._audit("relay", "error", f"{conn.host}:{conn.port}", why="answer cut short")
         return resp.status, hits + mask.hits
 
     # --- LLM route and forward proxy for plain HTTP ---
     def _handle(self):
-        if self._framing_refused():
+        self._whose_work()
+        if self._stranger() or self._framing_refused():
             return None
         if self.path.startswith("/llm/"):
             return self._llm()
         if self.path.startswith("http://"):
             return self._forward()
+        if CALLERS_FILE and self.path.split("?")[0].split("/")[1:2] == ["agents"]:
+            return links.serve(LINKS, self)
         if self.path == "/healthz":
             body = b"ok"
             self.send_response(200)
@@ -286,32 +399,50 @@ class Handler(BaseHTTPRequestHandler):
         route = f"{self.command} {path.split('?')[0]}"
         if route not in LLM_ROUTES:
             return self._deny("llm", target, f"route not allowed: {route[:200]}")
-        body, info = self._body(), {}
+        body, info, most, models = self._body(), {}, 0, self.policy.models
         try:
-            info["model"] = model_of(body, self.headers.get("Content-Encoding"))[:200]
+            model, most = model_of(body, self.headers.get("Content-Encoding"))
+            info["model"] = model[:200]
         except ValueError as e:
-            if LLM_MODELS:
+            if models:
                 return self._deny("llm", target, f"model policy: {e}")
-        if LLM_MODELS and info["model"] not in LLM_MODELS:
+        if models and info["model"] not in models:
             return self._deny("llm", target, f"model not allowed: {info['model']}")
+        counted = not path.split("?")[0].endswith("/count_tokens")
+        payers = [self.policy, *([self.sponsor] if self.sponsor else [])] if counted else []
+        for i, p in enumerate(payers):
+            over = p.hold(most)
+            if over:
+                [q.release(most) for q in payers[:i]]
+                return self._deny("llm", target, over if p is self.policy else f"{p.who['agent']}, whose work this is: {over}", 429)
         headers = {k: v for k, v in self.headers.items()
                    if k.lower() not in HOP and k.lower() not in CLIENT_KEY_HEADERS and k.lower() != "host"}
         key, usage, t0 = read_key(), Usage(), time.time()
         headers["x-api-key"] = key
         headers["Host"] = up.netloc
-        self._send_on(("llm", target), up.hostname, up.port or 80, path, headers, body, key, usage, t0,
-                      path=path.split("?")[0], **info,
-                      client_key_dropped=any(h.lower() in CLIENT_KEY_HEADERS for h in self.headers.keys()))
+        done = []
+
+        def settle(status):
+            if not done:
+                done.append(status)
+                [p.settle(most, status, usage.seen, self.cut) for p in payers]
+        self.cut, status = False, None
+        try:
+            status = self._send_on(("llm", target), up.hostname, up.port or 80, path, headers, body, key, usage, t0, most, settle,
+                                   path=path.split("?")[0], **info,
+                                   client_key_dropped=any(h.lower() in CLIENT_KEY_HEADERS for h in self.headers.keys()))
+        finally:
+            settle(status)
 
     def _forward(self):
         u = urlsplit(self.path)
         host, port = (u.hostname or ""), (u.port or 80)
         target = f"{host}:{port}"
-        if not allowed(host, port):
+        if target.lower() not in self.policy.allow:
             return self._deny("http", target, "host not in allow list")
         headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP and k.lower() != "host"}
         try:
-            headers, used = swap_keys(headers, target)
+            headers, used = swap_keys(headers, target, self.policy.key_map)
         except PermissionError as e:
             return self._deny("keymap", target, str(e))
         headers["Host"] = host if port == 80 else target  # what was checked, not what the agent wrote
@@ -323,13 +454,18 @@ class Handler(BaseHTTPRequestHandler):
         self._send_on(("http", target), host, port, path, headers, self._body(), key, None, time.time(),
                       **({"key": used[0]} if used else {}))
 
-    def _send_on(self, what, host, port, url, headers, body, secret, usage, t0, **info):
+    def _send_on(self, what, host, port, url, headers, body, secret, usage, t0, most=0, settle=None, **info):
+        """Returns the status passed on, or None if no answer was."""
         kind, target = what
+        self.cut = False
         conn = http.client.HTTPConnection(host, port, timeout=TIMEOUT)
         try:
-            status, masked = self._relay(conn, self.command, url, headers, body, secret, usage)
+            status, masked = self._relay(conn, self.command, url, headers, body, secret, usage, settle)
+            if self.cut and most and usage:  # what settle() charges on top of the counts seen, kept for resume_budgets()
+                info["tokens_charged"] = max(0, most - usage.seen.get("tokens_out", 0))
             self._audit(kind, "allow", target, status=status, ms=round((time.time() - t0) * 1000), **info,
                         **(usage.seen if usage else {}), **({"key_masked": masked} if masked else {}))
+            return status
         except Refused as e:
             self._deny(kind, target, str(e), 502)
         except (OSError, http.client.HTTPException) as e:
@@ -337,15 +473,19 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(502)
         finally:
             conn.close()
+        return None
 
     do_GET = do_POST = do_PUT = do_DELETE = do_HEAD = do_PATCH = _handle
 
     # --- HTTPS tunnels ---
     def do_CONNECT(self):
+        self._whose_work()
+        if self._stranger():
+            return None
         host, _, port = self.path.rpartition(":")
         port = int(port) if port.isdigit() else 443
         target = f"{host}:{port}"
-        if not allowed(host, port):
+        if target.lower() not in self.policy.allow:
             return self._deny("connect", target, "host not in allow list")
         try:
             up = socket.create_connection((host, port), timeout=TIMEOUT)
@@ -372,7 +512,16 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     read_key()  # fail fast if the secret is missing
-    audit("start", "info", f"0.0.0.0:{LISTEN_PORT}", allow=sorted(ALLOW))
+    if CALLERS_FILE:
+        CALLERS.update(load_callers(CALLERS_FILE))
+        LINKS.by.update({p.who["agent"]: p for p in CALLERS.values()})
+        with open(AUDIT_FILE, "a", encoding="utf-8"):   # budgets are counted from it after a restart: no log, no start
+            pass
+        resume_budgets(CALLERS, AUDIT_FILE)
+        for p in CALLERS.values():
+            audit("start", "info", f"0.0.0.0:{LISTEN_PORT}", **p.who, allow=sorted(p.allow), spent=p.spent, max_tokens=p.max_tokens)
+    else:
+        audit("start", "info", f"0.0.0.0:{LISTEN_PORT}", allow=sorted(ALLOW))
     ThreadingHTTPServer(("0.0.0.0", LISTEN_PORT), Handler).serve_forever()
 
 
