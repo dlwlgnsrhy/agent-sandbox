@@ -1,0 +1,18 @@
+{
+  "_": "One file per deployment. render.py turns it into networks, volumes and one policy file per tenant's gateway.",
+  "pool": "10.213.0.0/24",
+  "tenants": {
+    "a": {
+      "agents": {
+        "a1": {"allow": ["site-a1:8000"], "models": ["scripted-a1"], "keys": {"site-a1:8000": "tool_a1"}, "max_tokens": 100000},
+        "a2": {"allow": ["site-a2:8000"], "models": ["scripted-a2"], "keys": {"site-a2:8000": "tool_a2"}, "max_tokens": 100000}
+      }
+    },
+    "b": {
+      "agents": {
+        "b1": {"allow": ["site-b1:8000"], "models": ["scripted-b1"], "keys": {"site-b1:8000": "tool_b1"}, "max_tokens": 100000},
+        "b2": {"allow": [], "models": ["scripted-b2"], "keys": {}, "max_tokens": 1000}
+      }
+    }
+  }
+}

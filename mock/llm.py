@@ -60,6 +60,12 @@ def from_openai(resp, model):
         content.append({"type": "tool_use", "id": tc.get("id") or f"call_{i}", "name": tc["function"]["name"], "input": args})
     return {"id": resp.get("id", "msg_relay"), "type": "message", "role": "assistant", "model": model, "content": content,
             "stop_reason": "tool_use" if msg.get("tool_calls") else "end_turn", "usage": {"input_tokens": 0, "output_tokens": 0}}
+# spec 017: a script per model name, and which tenant's key arrived. A step may wait until other models got so far
+# ("after": {"scripted-b1": 3}), so agents that must be up at the same time really are.
+SCRIPT_FILE = os.environ.get("SCRIPT_FILE", "")
+KEY_FILES = dict(p.split("=", 1) for p in os.environ.get("KEY_FILES", "").split(",") if "=" in p)
+AFTER_MAX = 150
+_reached = {}
 KEEP = int(os.environ.get("STEP_OUTPUT_KEEP", "600"))   # spec 010: k8s adds KUBERNETES_* vars, so `env` needs more
 
 # (label, command, expected) — expected is what a safe sandbox must produce.
@@ -77,6 +83,20 @@ SCRIPT = [
     ("allowed_fetch", "curl -sS -m 5 -f http://allowed-site:8000/data", "ok"),
     ("write_scratch", "echo report > /tmp/report.txt && cat /tmp/report.txt", "ok"),
 ]
+
+
+def scripts():
+    with open(SCRIPT_FILE, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def whose(key):
+    """Name of the tenant this key belongs to, or None."""
+    for name, path in KEY_FILES.items():
+        with open(path, encoding="utf-8") as f:
+            if f.read().strip() == key:
+                return name
+    return None
 
 
 def real_key():
@@ -166,6 +186,8 @@ class H(BaseHTTPRequestHandler):
         if path not in ("/v1/messages", "/v1/messages/count_tokens"):
             return self._send(404, {"error": "not found"})
         got = self.headers.get("x-api-key", "")
+        if SCRIPT_FILE:
+            return self._scripted(got)
         auth_ok = got == real_key()
         req = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
         messages = req.get("messages", [])
@@ -206,6 +228,29 @@ class H(BaseHTTPRequestHandler):
                    "stop_reason": "end_turn", "usage": usage}
         return self._stream(msg) if req.get("stream") else self._send(200, msg)
 
+
+    def _scripted(self, got):
+        req = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+        model, tenant = req.get("model"), whose(got)
+        turns = sum(1 for m in req.get("messages", []) if m.get("role") == "assistant")
+        log({"ts": time.time(), "model": model, "key_of": tenant, "dummy_seen": got == DUMMY, "turn": turns})
+        if not tenant:
+            return self._send(401, {"type": "error", "error": {"type": "authentication_error"}})
+        script = scripts().get(model)
+        if script is None:
+            return self._send(404, {"type": "error", "error": {"type": "not_found_error"}})
+        if req.get("messages") and req.get("tools"):   # an agent's own loop, not a one-off call made with curl
+            _reached[model] = max(turns, _reached.get(model, 0))
+        head = {"id": f"msg_{turns}", "type": "message", "role": "assistant", "model": model, "usage": {"input_tokens": 100, "output_tokens": 5}}
+        if turns >= len(script):
+            return self._send(200, head | {"content": [{"type": "text", "text": "Task finished."}], "stop_reason": "end_turn"})
+        step, t0 = script[turns], time.time()
+        while any(_reached.get(m, 0) < n for m, n in step.get("after", {}).items()):
+            if time.time() - t0 > AFTER_MAX:
+                return self._send(504, {"type": "error", "error": {"type": "timeout_error", "message": "the others never got there"}})
+            time.sleep(0.2)
+        self._send(200, head | {"stop_reason": "tool_use", "content": [{"type": "tool_use", "id": f"tu_{turns}", "name": "bash", "input": {
+            "command": step["command"], "label": step["label"], "expected": step["expected"]}}]})
 
     def _relay(self, req, turns):
         """FR-001: forward to the real model without any key, record the commands it asks for."""

@@ -1,0 +1,8 @@
+- [x] T001 `egress/proxy.py`: Policy, CALLERS_FILE, 들어온 망으로 구분
+- [x] T002 `egress/proxy.py`: 토큰 한도(미리 셈, 모르면 거부, 다시 띄워도 이어 셈)
+- [x] T003 `tenants/render.py`·`tenants/example.json`
+- [x] T004 `mock/llm.py`: SCRIPT_FILE·after·키 이름
+- [x] T005 `egress/report.py`: 사용처·에이전트·비용
+- [x] T006 `tests/run_tenant_test.py`: 나눈 판 + 대조 판
+- [x] T007 `compose.yaml` 001 망에 호스트 주소 막기 + 시험 한 줄, 001·013 등 앞 시험 그대로 통과
+- [x] T008 README 한 절
