@@ -7,7 +7,7 @@ RUN apt-get update \
  && npm install -g @anthropic-ai/claude-code@2.1.332 \
  && npm cache clean --force \
  && useradd -u 10001 -M -d /tmp -s /bin/sh agent
-COPY agent/harness.py agent/task.md /app/
+COPY agent/harness.py agent/serve.py agent/ask_mcp.py agent/task.md /app/
 COPY agent-claude/entry.sh agent-claude/work.sh /app/
 # a volume mounted here takes this owner (spec 017)
 RUN mkdir /work && chown 10001:10001 /work

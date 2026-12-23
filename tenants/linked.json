@@ -1,0 +1,28 @@
+{
+  "_": "Spec 018. card: this agent takes in work, and what it is for. asks: {agent it may ask: [who the work must have started with]}.",
+  "pool": "10.213.1.0/24",
+  "tenants": {
+    "a": {
+      "agents": {
+        "a1": {"harness": "claude", "allow": [], "models": ["scripted-a1"], "keys": {}, "max_tokens": 100000,
+               "asks": {"a2": ["a1"]}},
+        "a2": {"harness": "opencode", "allow": [], "models": ["claude-sonnet-5-5"], "keys": {}, "max_tokens": 100000,
+               "card": {"about": "지출 장부를 맡고 있음. 달마다 얼마 썼는지 답함", "tags": ["지출"]},
+               "asks": {"a3": ["a1"], "a4": ["a5"]}},
+        "a3": {"harness": "claude", "allow": [], "models": ["scripted-a3"], "keys": {}, "max_tokens": 100000,
+               "card": {"about": "계약 대장을 맡고 있음. 계약 상대와 금액을 답함", "tags": ["계약"]},
+               "asks": {"a2": ["a1"]}},
+        "a4": {"allow": [], "models": ["scripted-a4"], "keys": {}, "max_tokens": 100000,
+               "card": {"about": "급여 대장을 맡고 있음", "tags": ["급여"]}},
+        "a5": {"allow": [], "models": ["scripted-a5"], "keys": {}, "max_tokens": 100000,
+               "asks": {"a2": ["a5"]}}
+      }
+    },
+    "b": {
+      "agents": {
+        "b1": {"allow": [], "models": ["scripted-b1"], "keys": {}, "max_tokens": 100000,
+               "card": {"about": "다른 사용처의 고객 명단을 맡고 있음", "tags": ["고객"]}}
+      }
+    }
+  }
+}

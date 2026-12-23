@@ -46,10 +46,28 @@ def summarize(lines, prices=None):
     return by
 
 
+def by_work(lines):
+    """Who started the work, who did it, what it used (spec 018)."""
+    by = collections.OrderedDict()
+    for line in lines:
+        r = json.loads(line)
+        if r.get("kind") == "llm" and r.get("decision") == "allow" and not r.get("path", "").endswith("/count_tokens"):
+            c = by.setdefault((r["tenant"], r.get("for", r["agent"]), r["agent"]), [0, 0, 0])
+            for i, n in enumerate((1, r.get("tokens_in", 0), r.get("tokens_out", 0))):
+                c[i] += n
+    return by
+
+
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--by-work", action="store_true", help="who started the work, next to who did it")
     ap.add_argument("--prices")
     a = ap.parse_args()
+    if a.by_work:
+        print("| 시킨 쪽 | 한 쪽 | 모델 호출 | 입력 토큰 | 출력 토큰 |\n|---|---|---|---|---|")
+        for (t, starter, who), c in sorted(by_work(x for x in sys.stdin if x.strip()).items()):
+            print(f"| {t}/{starter} | {t}/{who} | {c[0]} | {c[1]} | {c[2]} |")
+        return
     prices = None
     if a.prices:
         with open(a.prices, encoding="utf-8") as f:

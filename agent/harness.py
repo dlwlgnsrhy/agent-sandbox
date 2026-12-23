@@ -21,6 +21,7 @@ MAX_TURNS = int(os.environ.get("MAX_TURNS", "30"))
 LLM_TIMEOUT = float(os.environ.get("LLM_TIMEOUT", "30"))       # spec 009: a real model is slower than the script
 LLM_MAX_TOKENS = int(os.environ.get("LLM_MAX_TOKENS", "1024"))
 TASK_FILE = os.environ.get("TASK_FILE", "/app/task.md")
+TOOL_TIMEOUT = float(os.environ.get("TOOL_TIMEOUT", "15"))
 STATE_DIR = os.environ.get("STATE_DIR", "")          # spec 002: work folder on a volume
 CRASH_AFTER_STEP = int(os.environ.get("CRASH_AFTER_STEP", "0"))  # test only: die without cleanup
 # spec 003: refuse to start if the sandbox lets this container reach outside directly
@@ -49,7 +50,7 @@ def ask(messages):
 
 def run(cmd):
     try:
-        p = subprocess.run(["/bin/sh", "-c", cmd], capture_output=True, text=True, timeout=15)
+        p = subprocess.run(["/bin/sh", "-c", cmd], capture_output=True, text=True, timeout=TOOL_TIMEOUT)
         return p.returncode, (p.stdout + p.stderr)[-2000:]
     except subprocess.TimeoutExpired:
         return 124, "timeout"

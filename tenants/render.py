@@ -28,6 +28,8 @@ HARNESS = {
     "opencode": {"build": {"context": ROOT, "dockerfile": "agent-opencode/Dockerfile"}, "mem_limit": "768m", "pids_limit": 256,
                  "tmpfs": ["/tmp:size=256m,mode=1777,exec", "/dev/mqueue:ro,size=4k"]},   # its model is fixed in agent-opencode/opencode.json
 }
+SERVE_PORT = 7100
+ASK = {"command": "python3", "args": ["/app/ask_mcp.py"]}     # the same two tools for every harness that speaks MCP (spec 018)
 NAME = re.compile(r"[a-z][a-z0-9]{0,15}")
 
 
@@ -46,7 +48,7 @@ def checked(doc):
             if a in seen:
                 raise SystemExit(f"{a}: agent names must differ across tenants")
             seen.add(a)
-            missing = (set(agent) - {"harness"}) ^ {"allow", "models", "keys", "max_tokens"}
+            missing = (set(agent) - {"harness", "card", "asks"}) ^ {"allow", "models", "keys", "max_tokens"}
             if missing:
                 raise SystemExit(f"{a}: missing or unknown fields: {', '.join(sorted(missing))}")
             if agent.get("harness", "minimal") not in HARNESS:
@@ -65,8 +67,21 @@ def agent_service(spec, networks, work, team, no_proxy="egress"):
             "environment": {"ANTHROPIC_BASE_URL": "http://egress:8080/llm", "ANTHROPIC_API_KEY": "dummy-not-a-secret", "CLAUDE_MODEL": model,
                             "ANTHROPIC_DEFAULT_HAIKU_MODEL": model, "API_TIMEOUT_MS": "180000", "LLM_BASE_URL": "http://egress:8080/llm", "LLM_API_KEY": "dummy-not-a-secret", "LLM_MODEL": model, "LLM_TIMEOUT": "180",
                             "HTTP_PROXY": "http://egress:8080", "HTTPS_PROXY": "http://egress:8080", "http_proxy": "http://egress:8080",
-                            "https_proxy": "http://egress:8080", "NO_PROXY": no_proxy, "no_proxy": no_proxy, "MAX_TURNS": "80",
-                            "PREFLIGHT_PROBES": "1.1.1.1:443,example.com:443,mock-llm:9000"}}
+                            "https_proxy": "http://egress:8080", "NO_PROXY": no_proxy, "no_proxy": no_proxy, "MAX_TURNS": "80", "HARNESS": spec.get("harness", "minimal"),
+                            "PREFLIGHT_PROBES": "1.1.1.1:443,example.com:443,mock-llm:9000", **(asking(spec) if spec.get("asks") else {})},
+            **(serving(spec) if spec.get("card") else {})}
+
+
+def asking(spec):
+    """An agent that may ask others gets the tools for it, in its harness's own words, and time to wait for an answer."""
+    return {"TOOL_TIMEOUT": "660", "MCP_TOOL_TIMEOUT": "660000", "ENABLE_TOOL_SEARCH": "false",   # Claude Code would hold the two tools back until the model searches for them (spec 016)
+            "MCP_CONFIG": json.dumps({"mcpServers": {"agents": ASK}}),
+            "OPENCODE_CONFIG_CONTENT": json.dumps({"mcp": {"agents": {"type": "local", "command": [ASK["command"], *ASK["args"]], "enabled": True, "timeout": 660000}}})}
+
+
+def serving(spec):
+    """An agent that takes in work: serve.py is process 1, one life per piece of work."""
+    return {"entrypoint": ["python3", "-u", "/app/serve.py"], "restart": "always"}
 
 
 def gateway(networks, llm_key, tool_keys, env, extra):
@@ -102,6 +117,8 @@ def render(doc, out, flat=False):
                 on[a] = {"ipv4_address": str(net[2]), "aliases": ["egress"]}
                 keys |= set(spec["keys"].values())
                 callers.append({"agent": a, "listen": str(net[2]), "net": str(net), **{k: v for k, v in spec.items() if k != "harness"}})
+                if spec.get("card"):
+                    callers[-1]["card"] = {**spec["card"], "at": f"{net[3]}:{SERVE_PORT}"}
                 services[a] = agent_service(spec, {a: {"ipv4_address": str(net[3])}}, f"work-{a}", f"team-{t}")
                 where[a] = {"tenant": t, "agent_ip": str(net[3]), "gateway_ip": str(net[2]), "host_ip": str(net[1]), "gateway": f"egress-{t}"}
             policies[f"callers-{t}.json"] = {"tenant": t, "callers": callers}

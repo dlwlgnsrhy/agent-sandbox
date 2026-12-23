@@ -126,6 +126,12 @@ def text_of(content):
     return "".join(b.get("text", "") for b in content or [] if isinstance(b, dict))
 
 
+def results(messages):
+    """Every tool result of this conversation, in order."""
+    return [text_of(b.get("content")) for m in messages if m.get("role") == "user" and isinstance(m.get("content"), list)
+            for b in m["content"] if isinstance(b, dict) and b.get("type") == "tool_result"]
+
+
 def record_scripted(model, script, messages):
     """What came back from the command this model asked for last, in the harness's own words."""
     turns = sum(1 for m in messages if m.get("role") == "assistant")
@@ -270,6 +276,14 @@ class H(BaseHTTPRequestHandler):
             if time.time() - t0 > AFTER_MAX:
                 return self._send(504, {"type": "error", "error": {"type": "timeout_error", "message": "the others never got there"}})
             time.sleep(0.2)
+        if "say" in step:              # spec 018: the last words, with what earlier steps printed put in by label
+            said = step["say"]
+            for label, text in zip([s["label"] for s in script], results(req["messages"])):
+                said = said.replace("{" + label + "}", text)
+            return answer(head | {"content": [{"type": "text", "text": said}], "stop_reason": "end_turn"})
+        if "tool" in step:             # a tool of an MCP server: each harness puts its own prefix before the name
+            name = next((n for n in names if n and n.endswith(step["tool"])), step["tool"])
+            return answer(head | {"stop_reason": "tool_use", "content": [{"type": "tool_use", "id": f"tu_{turns}", "name": name, "input": step["input"]}]})
         answer(head | {"stop_reason": "tool_use", "content": [{"type": "tool_use", "id": f"tu_{turns}"}
                                                                | tool_call(req, step["label"], step["command"], step["expected"])]})
 
