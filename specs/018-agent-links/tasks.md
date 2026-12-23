@@ -1,0 +1,12 @@
+- [ ] T001 `egress/links.py`: 등록부·줄·부르기, `proxy.py`에 잇기(FR-001~005, 007)
+- [ ] T002 `tests/test_links.py`: 하네스 없이 규칙마다
+- [ ] T003 `agent/serve.py`: 한 번에 한 일, 남은 프로세스 정리, 하네스 셋(FR-006, 008)
+- [ ] T004 `agent/ask_mcp.py`
+- [ ] T005 `tenants/render.py`·`tenants/linked.json`
+- [ ] T006 `mock/llm.py`: `tool`·`say`
+- [ ] T007 `tests/run_link_test.py`: 실제 하네스 + 대조
+- [ ] T008 `tests/break_links.py`
+- [ ] T009 `egress/report.py`: 누구 일로 썼는지
+- [ ] T010 017·001 시험 그대로 통과
+- [ ] T011 로컬 모델이 스스로 찾아 맡기는지(대본 없이)
+- [ ] T012 README 한 절, 실행 기록
