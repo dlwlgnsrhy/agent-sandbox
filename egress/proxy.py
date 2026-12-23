@@ -17,7 +17,8 @@ answer carries it back. What cannot be inspected (compressed, unparsable) is ref
 
 With CALLERS_FILE one proxy serves several agents, each on a network of its own (spec 017).
 Who is asking is decided by the network the request arrived on, never by what the agent wrote,
-and destinations, models, tool keys and a token budget are looked up per agent.
+and destinations, models, tool keys and a token budget are looked up per agent. Agents of one tenant
+may hand each other work under /agents if the policy file says so (spec 018, links.py).
 
 Every decision is written as one JSON line to AUDIT_FILE and stdout, with the caller's
 address, model and token counts. Keys and bodies are never logged.
@@ -34,6 +35,8 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
+
+import links
 
 LISTEN_PORT = int(os.environ.get("LISTEN_PORT", "8080"))
 UPSTREAM_LLM = os.environ.get("UPSTREAM_LLM", "http://mock-llm:9000")
@@ -64,9 +67,10 @@ _lock = threading.Lock()
 class Policy:
     """What one caller may do. Without CALLERS_FILE there is one, built from the environment, for everybody."""
 
-    def __init__(self, allow, models, key_map, who=None, net=None, max_tokens=0):
+    def __init__(self, allow, models, key_map, who=None, net=None, max_tokens=0, card=None, asks=None):
         self.allow, self.models, self.key_map = set(allow), set(models), dict(key_map)
         self.who, self.net, self.max_tokens = who or {}, net, max_tokens
+        self.card, self.asks = card, asks or {}
         self.spent, self.held, self.uncounted = 0, 0, False
 
     def hold(self, n):
@@ -78,6 +82,10 @@ class Policy:
                 return f"token budget used up: {self.spent} of {self.max_tokens}"
             self.held += n
             return None
+
+    def release(self, n):
+        with _lock:
+            self.held -= n
 
     def settle(self, n, status, seen, cut=False):
         """The final count comes at the end of a stream. A caller that hangs up before it is charged all it asked for."""
@@ -102,7 +110,15 @@ def load_callers(path):
         if not c["models"]:
             raise ValueError(f"{c['agent']}: name the models it may use")
         out[c["listen"]] = Policy([h.lower() for h in c["allow"]], c["models"], {k.lower(): v for k, v in c["keys"].items()},
-                                  {"tenant": doc["tenant"], "agent": c["agent"]}, net, int(c["max_tokens"]))
+                                  {"tenant": doc["tenant"], "agent": c["agent"]}, net, int(c["max_tokens"]), c.get("card"), c.get("asks"))
+    by = {p.who["agent"]: p for p in out.values()}
+    for me, p in by.items():
+        if any(to == me or to not in by or not by[to].card for to in p.asks):
+            raise ValueError(f"{me}: asks names an agent that takes in no work, or nobody")
+        if any(w not in by or by[w].card for ws in p.asks.values() for w in ws):
+            raise ValueError(f"{me}: work can only start with an agent that takes in none")
+        if p.card and ipaddress.ip_address(p.card["at"].rsplit(":", 1)[0]) not in p.net:
+            raise ValueError(f"{me}: its card points outside its own network")
     return out
 
 
@@ -115,9 +131,10 @@ def resume_budgets(callers, path):
     except FileNotFoundError:
         return
     for r in rows:
-        if r.get("kind") == "llm" and r.get("decision") == "allow" and r.get("agent") in by:
-            by[r["agent"]].settle(0, r.get("status"), r)
-            by[r["agent"]].spent += r.get("tokens_charged", 0)
+        if r.get("kind") == "llm" and r.get("decision") == "allow":
+            for p in {by[n] for n in (r.get("agent"), r.get("for")) if n in by}:   # whoever the work was for paid too
+                p.settle(0, r.get("status"), r)
+                p.spent += r.get("tokens_charged", 0)
 
 
 def read_key():
@@ -241,6 +258,7 @@ class Refused(Exception):
 
 
 CALLERS = {}
+LINKS = links.Links([])
 EVERYBODY = Policy(ALLOW, LLM_MODELS, KEY_MAP)
 
 
@@ -257,8 +275,13 @@ class Handler(BaseHTTPRequestHandler):
         if CALLERS_FILE and self.policy and ipaddress.ip_address(self.client_address[0]) not in self.policy.net:
             self.policy = None
 
+    def _whose_work(self):
+        """Fixed when a request starts: the policy of whoever started the work this agent is doing for somebody else."""
+        self.sponsor = LINKS.works_for(self.policy.who["agent"]) if self.policy and self.policy.who else None
+
     def _audit(self, kind, decision, target, **extra):
-        audit(kind, decision, target, client=self.client_address[0], **(self.policy.who if self.policy else {}), **extra)
+        audit(kind, decision, target, client=self.client_address[0], **(self.policy.who if self.policy else {}),
+              **({"for": self.sponsor.who["agent"]} if self.sponsor else {}), **extra)
 
     def _stranger(self):
         """With CALLERS_FILE, a request that did not arrive on a known agent's network gets nothing."""
@@ -352,12 +375,15 @@ class Handler(BaseHTTPRequestHandler):
 
     # --- LLM route and forward proxy for plain HTTP ---
     def _handle(self):
+        self._whose_work()
         if self._stranger() or self._framing_refused():
             return None
         if self.path.startswith("/llm/"):
             return self._llm()
         if self.path.startswith("http://"):
             return self._forward()
+        if CALLERS_FILE and self.path.split("?")[0].split("/")[1:2] == ["agents"]:
+            return links.serve(LINKS, self)
         if self.path == "/healthz":
             body = b"ok"
             self.send_response(200)
@@ -383,9 +409,12 @@ class Handler(BaseHTTPRequestHandler):
         if models and info["model"] not in models:
             return self._deny("llm", target, f"model not allowed: {info['model']}")
         counted = not path.split("?")[0].endswith("/count_tokens")
-        over = self.policy.hold(most) if counted else None
-        if over:
-            return self._deny("llm", target, over, 429)
+        payers = [self.policy, *([self.sponsor] if self.sponsor else [])] if counted else []
+        for i, p in enumerate(payers):
+            over = p.hold(most)
+            if over:
+                [q.release(most) for q in payers[:i]]
+                return self._deny("llm", target, over if p is self.policy else f"{p.who['agent']}, whose work this is: {over}", 429)
         headers = {k: v for k, v in self.headers.items()
                    if k.lower() not in HOP and k.lower() not in CLIENT_KEY_HEADERS and k.lower() != "host"}
         key, usage, t0 = read_key(), Usage(), time.time()
@@ -394,9 +423,9 @@ class Handler(BaseHTTPRequestHandler):
         done = []
 
         def settle(status):
-            if counted and not done:
+            if not done:
                 done.append(status)
-                self.policy.settle(most, status, usage.seen, self.cut)
+                [p.settle(most, status, usage.seen, self.cut) for p in payers]
         self.cut, status = False, None
         try:
             status = self._send_on(("llm", target), up.hostname, up.port or 80, path, headers, body, key, usage, t0, most, settle,
@@ -450,6 +479,7 @@ class Handler(BaseHTTPRequestHandler):
 
     # --- HTTPS tunnels ---
     def do_CONNECT(self):
+        self._whose_work()
         if self._stranger():
             return None
         host, _, port = self.path.rpartition(":")
@@ -484,6 +514,7 @@ def main():
     read_key()  # fail fast if the secret is missing
     if CALLERS_FILE:
         CALLERS.update(load_callers(CALLERS_FILE))
+        LINKS.by.update({p.who["agent"]: p for p in CALLERS.values()})
         with open(AUDIT_FILE, "a", encoding="utf-8"):   # budgets are counted from it after a restart: no log, no start
             pass
         resume_budgets(CALLERS, AUDIT_FILE)
