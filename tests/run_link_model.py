@@ -57,6 +57,8 @@ class Stack(L.Stack):
             for s, spec in c["services"].items():
                 if s == "a1":
                     spec["environment"]["TASK"] = TASK
+                if s in ("a1", "a2", "a3"):
+                    spec["environment"]["MAX_TURNS"] = "40"
                 if s.startswith("egress-"):
                     spec["environment"]["UPSTREAM_TIMEOUT"] = "300"
                 if s == "mock-llm":

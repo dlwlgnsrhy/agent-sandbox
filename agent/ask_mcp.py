@@ -11,6 +11,9 @@ import sys
 import uuid
 
 HOST = os.environ.get("AGENTS_HOST", "egress:8080")
+# Both harnesses put this in front of the model from the first request (spec 016). Without it a real model kept searching its
+# own container for books it had been told were not there, and never looked at the two tools.
+HINT = "Each agent here holds only its own files. When the answer is not in yours, call find_agents to see who may have it, then ask_agent."
 TOOLS = [
     {"name": "find_agents", "description": "List the other agents you may ask for help right now, and what each one is for.",
      "inputSchema": {"type": "object", "properties": {}}},
@@ -48,7 +51,7 @@ def use(name, a):
 def answer(m):
     if m["method"] == "initialize":
         return {"protocolVersion": m["params"].get("protocolVersion", "2025-06-18"), "capabilities": {"tools": {}},
-                "serverInfo": {"name": "agents", "version": "1"}}
+                "serverInfo": {"name": "agents", "version": "1"}, "instructions": HINT}
     if m["method"] == "tools/list":
         return {"tools": TOOLS}
     if m["method"] == "tools/call":
