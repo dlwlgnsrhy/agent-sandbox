@@ -16,7 +16,7 @@
 
 ## 알게 된 것
 - 에이전트 커널: gVisor `4.19.0-gvisor` / runc `7.0.14-linuxkit`(Docker Desktop VM 커널).
-- gVisor여도 새 Pod의 NetworkPolicy 틈은 그대로다(0.22~0.84초). 망 규칙은 Pod 밖(노드 쪽)에서 걸리기 때문이다. 시작 전 점검은 gVisor와 별개로 필요하다.
+- gVisor여도 새 Pod의 NetworkPolicy 틈은 그대로다(처음 막힌 시각 0.22~0.84초, 모두 첫 시도는 닿음). 망 규칙은 Pod 밖(노드 쪽)에서 걸리기 때문이다. 시작 전 점검은 gVisor와 별개로 필요하다.
 
 ## 한계
 노드 1개·로컬 VM 안이다. gVisor의 성능 비용(시스템 호출이 많은 일)은 재지 않았다. 두 실제 하네스(004·005)는 compose(runc)에서만 돌렸다.
