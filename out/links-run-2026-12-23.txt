@@ -27,4 +27,4 @@ PASS  control: a1 gets a4's by way of a2
 | a/a5 | a/a4 | 2 | 200 | 10 |
 | a/a5 | a/a5 | 3 | 300 | 15 |
 
-{"ok": true, "passed": 18, "total": 18, "secs": 34.5}
+{"ok": true, "passed": 18, "total": 18, "secs": 43.8}
