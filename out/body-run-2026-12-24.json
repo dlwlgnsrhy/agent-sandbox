@@ -1,7 +1,7 @@
 {
  "ok": true,
- "passed": 28,
- "total": 28,
+ "passed": 31,
+ "total": 31,
  "results": [
   {
    "check": "refused: an image given by address",
@@ -50,6 +50,16 @@
   },
   {
    "check": "refused: tools that are not a list",
+   "pass": true,
+   "detail": "http 403, reached the provider 0"
+  },
+  {
+   "check": "refused: the provider's web search, tucked into the conversation",
+   "pass": true,
+   "detail": "http 403, reached the provider 0"
+  },
+  {
+   "check": "refused: a prompt kept at the provider",
    "pass": true,
    "detail": "http 403, reached the provider 0"
   },
@@ -126,7 +136,7 @@
   {
    "check": "audit says why, without the address",
    "pass": true,
-   "detail": "18"
+   "detail": "20"
   },
   {
    "check": "refused: an image by address, though any model may be used",
@@ -137,6 +147,11 @@
    "check": "refused: a compressed body, though any model may be used",
    "pass": true,
    "detail": "(403, 0)"
+  },
+  {
+   "check": "a model name with half a character is still on record",
+   "pass": true,
+   "detail": "([(200, 1)], ['allow'])"
   },
   {
    "check": "LLM_TOOL_TYPES lets one named kind through and no other",

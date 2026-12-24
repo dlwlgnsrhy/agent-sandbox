@@ -157,7 +157,7 @@ def read_key():
 def audit(kind, decision, target, **extra):
     rec = {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "kind": kind,
            "decision": decision, "target": target, **extra}
-    line = json.dumps(rec, ensure_ascii=False)
+    line = json.dumps(rec, ensure_ascii=False).encode("utf-8", "backslashreplace").decode()   # half a character in a name must not cost the record
     with _lock:
         print(line, flush=True)
         try:
@@ -202,17 +202,19 @@ def reaches_out(doc):
     for field in PROVIDER_SIDE:
         if doc.get(field) not in (None, [], ""):
             return field
-    tools = doc.get("tools") or []
-    for tool in tools if isinstance(tools, list) else [tools]:
-        kind = tool.get("type") if isinstance(tool, dict) else "?"
-        if (kind if kind is None else str(kind)) not in OWN_TOOLS:
-            return f"tool type {str(kind)[:60]}"
-    todo = [v for k, v in doc.items() if k != "tools"]
+    if isinstance(doc.get("prompt"), dict):   # a prompt kept at the provider brings its own tools, unseen here
+        return "a prompt kept at the provider"
+    todo = [doc]
     while todo:
         node = todo.pop()
         if isinstance(node, list):
             todo += node
         elif isinstance(node, dict):
+            tools = node.get("tools") or []   # at the top, or tucked into an item of the conversation
+            for tool in tools if isinstance(tools, list) else [tools]:
+                kind = tool.get("type") if isinstance(tool, dict) else "?"
+                if (kind if kind is None else str(kind)) not in OWN_TOOLS:
+                    return f"tool type {str(kind)[:60]}"
             source = node.get("source")
             if isinstance(source, dict) and str(source.get("type")) not in INLINE_SOURCES:
                 return f"source type {str(source.get('type'))[:60]}"
@@ -221,7 +223,7 @@ def reaches_out(doc):
                 if url is not None and not str(url).lower().startswith("data:"):
                     return f"{field} that is not inline"
             # what the model handed to the agent's own tool is not opened by the provider
-            todo += [v for k, v in node.items() if not (k == "input" and node.get("type") == "tool_use")]
+            todo += [v for k, v in node.items() if k != "tools" and not (k == "input" and node.get("type") == "tool_use")]
     return None
 
 

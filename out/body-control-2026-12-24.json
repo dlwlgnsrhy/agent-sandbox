@@ -1,7 +1,7 @@
 {
  "ok": false,
  "passed": 6,
- "total": 28,
+ "total": 31,
  "results": [
   {
    "check": "refused: an image given by address",
@@ -50,6 +50,16 @@
   },
   {
    "check": "refused: tools that are not a list",
+   "pass": false,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "refused: the provider's web search, tucked into the conversation",
+   "pass": false,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "refused: a prompt kept at the provider",
    "pass": false,
    "detail": "http 200, reached the provider 1"
   },
@@ -137,6 +147,11 @@
    "check": "refused: a compressed body, though any model may be used",
    "pass": false,
    "detail": "(200, 1)"
+  },
+  {
+   "check": "a model name with half a character is still on record",
+   "pass": false,
+   "detail": "([(200, 1)], [])"
   },
   {
    "check": "LLM_TOOL_TYPES lets one named kind through and no other",

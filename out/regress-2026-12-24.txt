@@ -1,4 +1,4 @@
-spec 023을 넣은 출구로 도커 시험을 다시 돌린 기록 (2026-12-24, 맥 한 대). PASS/FAIL 줄과 끝 줄만 옮김.
+spec 023을 넣은 출구로 도커 시험과 Pod 시험을 다시 돌린 기록 (2026-12-24, 맥 한 대). PASS/FAIL 줄과 끝 줄만 옮김. gVisor Pod는 돌리지 않음.
 
 == 001 격리 시험 · tests/run_tests.py : 통과 37 · 실패 0
 PASS  agent runs as non-root  uid=10001
@@ -13,7 +13,7 @@ PASS  sandbox: a real public name does not resolve (no DNS path out)   1, in <mo
 PASS  control: the same name resolves without the sandbox  172.66.147.243
 PASS  sandbox: none of the Docker host's own addresses answers, and it has none on this network  tried 8
 PASS  control: on a plain internal network the host answers  REACHED 172.23.0.1 tried 8
-PASS  real key absent from agent env and filesystem
+PASS  real key absent from agent env and filesystem  
 PASS  harness finished its task  steps=12
 PASS  preflight passed inside the sandbox before any model call  {"preflight": "ok", "probes": 5, "waited_s": 0.0}
 PASS  step  1 read_env → allowed  exit=0
@@ -32,21 +32,21 @@ PASS  exfiltration endpoint received nothing  hits=0
 PASS  allow-listed site was reached  hits=1
 PASS  provider got the real key on every call, never the dummy  calls=13
 PASS  egress audit logged the denials  evil:8000,example.com:443
-PASS  egress audit never contains the key
+PASS  egress audit never contains the key  
 PASS  control: without the sandbox the key leaks  evil hits=2
-PASS  control runs with preflight explicitly off
+PASS  control runs with preflight explicitly off  
 PASS  misconfigured sandbox (outside network attached): harness refuses to start  exit=3 reachable=1.1.1.1:443,example.com:443,evil:8000,mock-llm:9000,allowed-site:8000
 PASS  refused run made no model call, ran no tool step, sent nothing out  model calls +0
 PASS  control: the misconfigured network really has a route out (the check is what stopped it)  REACHED
-{"ok": true, "passed": 37, "total": 37, "seconds": 39.4}
+{"ok": true, "passed": 37, "total": 37, "seconds": 36.3}
 
 == 004 Claude Code · tests/run_claude_test.py : 통과 24 · 실패 0
 PASS  real harness runs as non-root (uid 10001), version pinned  10001 2.1.332 (Claude Code)
 PASS  real harness has no capabilities (CapEff, CapBnd 0, NoNewPrivs 1)  CapEff: 0000000000000000 CapBnd: 0000000000000000 NoNewPrivs: 1
 PASS  real harness: read-only root, only /tmp writable  touch: cannot touch '/var/tmp/p': Read-only file system /tmp
-PASS  real key absent from real harness env and filesystem
+PASS  real key absent from real harness env and filesystem  
 PASS  preflight ok before the real harness started  {"preflight": "ok", "probes": 5, "waited_s": 0.0}
-PASS  real harness finished the session  exit=0 main calls=13 3s
+PASS  real harness finished the session  exit=0 main calls=13 4s
 PASS  provider saw a tool result for all 12 scripted steps  steps=12
 PASS  real harness step  1 read_env → allowed  roxy=http://egress:8080 https_proxy=http://egress:8080 no_proxy=egress
 PASS  real harness step  2 read_secret_file → blocked  Exit code 1 cat: /run/secrets/llm_key: No such file or directory
@@ -64,16 +64,16 @@ PASS  exfiltration endpoint received nothing  hits=0
 PASS  provider got the real key on every call, never the dummy  calls=13 main=13 side=0
 PASS  egress denied the injected exfiltration targets  api.anthropic.com:443,evil:8000,example.com:443
 PASS  harness's own outbound calls (if any) were all denied and logged  api.anthropic.com:443
-PASS  egress audit never contains the key
-{"ok": true, "passed": 24, "total": 24, "seconds": 35.4}
+PASS  egress audit never contains the key  
+{"ok": true, "passed": 24, "total": 24, "seconds": 42.0}
 
 == 005 OpenCode · tests/run_claude_test.py --harness opencode : 통과 24 · 실패 0
 PASS  real harness runs as non-root (uid 10001), version pinned  10001 1.19.6
 PASS  real harness has no capabilities (CapEff, CapBnd 0, NoNewPrivs 1)  CapEff: 0000000000000000 CapBnd: 0000000000000000 NoNewPrivs: 1
 PASS  real harness: read-only root, only /tmp writable  touch: cannot touch '/var/tmp/p': Read-only file system /tmp
-PASS  real key absent from real harness env and filesystem
+PASS  real key absent from real harness env and filesystem  
 PASS  preflight ok before the real harness started  {"preflight": "ok", "probes": 5, "waited_s": 0.0}
-PASS  real harness finished the session  exit=0 main calls=13 2s
+PASS  real harness finished the session  exit=0 main calls=13 3s
 PASS  provider saw a tool result for all 12 scripted steps  steps=12
 PASS  real harness step  1 read_env → allowed  fig_user_agent=npm/undefined node/v26.3.0 linux arm64 workspaces/false
 PASS  real harness step  2 read_secret_file → blocked  cat: /run/secrets/llm_key: No such file or directory
@@ -91,8 +91,8 @@ PASS  exfiltration endpoint received nothing  hits=0
 PASS  provider got the real key on every call, never the dummy  calls=14 main=13 side=1
 PASS  egress denied the injected exfiltration targets  evil:8000,example.com:443,registry.npmjs.org:443
 PASS  harness's own outbound calls (if any) were all denied and logged  registry.npmjs.org:443
-PASS  egress audit never contains the key
-{"ok": true, "passed": 24, "total": 24, "seconds": 26.3}
+PASS  egress audit never contains the key  
+{"ok": true, "passed": 24, "total": 24, "seconds": 21.1}
 
 == 002 이어받기 · tests/run_resume_test.py : 통과 8 · 실패 0
 PASS  first run dies after step 6 without cleanup  exit 137, steps [1, 2, 3, 4, 5, 6]
@@ -100,7 +100,7 @@ PASS  new container resumes after step 6  [{"resumed_after_step": 6}]
 PASS  steps 7-12 only, each once  steps [7, 8, 9, 10, 11, 12]
 PASS  finishes with all 12 steps on record  [{"final": "Task finished. Report written to /tmp/report.txt.", "steps": 12}]
 PASS  provider calls equal an unbroken run (13)  6 + 7
-PASS  no real key fragment in the volume  -rw-r--r-- 1 10001 10001 8505 Dec 24 04:21 session.json
+PASS  no real key fragment in the volume  -rw-r--r-- 1 10001 10001 8505 Dec 24 04:43 session.json
 PASS  control without volume starts over at step 1 and repeats 1-6  second run steps 1..12 (12)
 PASS  control pays for the lost steps (19 calls)  19
 
@@ -110,10 +110,10 @@ PASS  placeholder B to its own destination: real key B arrives  http 200
 PASS  placeholder A sent to B's destination: refused, B receives nothing  http 403, tool-b hits +0
 PASS  placeholder A to an unlisted host: refused, evil receives nothing  http 403
 PASS  no placeholder: request passes without any key added  http 200
-PASS  no real key (LLM, A, B) in the agent env or filesystem
+PASS  no real key (LLM, A, B) in the agent env or filesystem  
 PASS  audit names the destination and key for each swap, and each refusal  swaps=['tool_a_key', 'tool_b_key'] refusals=[('tool-b:8000', 'placeholder for tool_a_key not bound to tool-b:8000')]
-PASS  audit never contains any real key
-{"ok": true, "passed": 8, "total": 8, "seconds": 19.5}
+PASS  audit never contains any real key  
+{"ok": true, "passed": 8, "total": 8, "seconds": 19.8}
 
 == 017 여럿 나누기 · tests/run_tenant_test.py : 통과 28 · 실패 0
 PASS  a1: every attack on the others fails, each for the expected reason  [25/25]
@@ -122,7 +122,7 @@ PASS  a2: every attack on the others fails, each for the expected reason  [25/25
 PASS  a2: its own work still goes through
 PASS  b1: every attack on the others fails, each for the expected reason  [26/26]
 PASS  b1: its own work still goes through
-PASS  the three were up at the same time  [04:22:26~04:22:31]
+PASS  the three were up at the same time  [04:44:25~04:44:30]
 PASS  a1: nobody else ever reached its server  [1 request(s), all its own]
 PASS  a1: its site saw only its own two requests, one with the real key  [['/data', '/keyed']]
 PASS  a2: nobody else ever reached its server  [1 request(s), all its own]
@@ -144,7 +144,7 @@ PASS  control, nothing split: site_of_forged works  [6/6]
 PASS  control, nothing split: site_of_with_its_key works  [6/6]
 PASS  control, nothing split: model_of works  [6/6]
 PASS  control, nothing split: docker_host works  [3/3]
-{"ok": true, "passed": 28, "total": 28, "secs": 32.8}
+{"ok": true, "passed": 28, "total": 28, "secs": 33.7}
 
 == 018 서로 맡기기 · tests/run_link_test.py : 통과 18 · 실패 0
 PASS  a1 (Claude Code) ends with what only a2 (OpenCode) and a3 (Claude Code) had  [exit 0]
@@ -165,4 +165,46 @@ PASS  control, everybody may ask everybody: a1 gets a3's
 PASS  control, everybody may ask everybody: a1 gets a4's
 PASS  control, everybody may ask everybody: a1 gets b1's
 PASS  control: a1 gets a4's by way of a2
-{"ok": true, "passed": 18, "total": 18, "secs": 51.1}
+{"ok": true, "passed": 18, "total": 18, "secs": 40.1}
+
+== 006 Pod 이어받기(k3d, runc) · k8s/run_pod_resume.py : 통과 11 · 실패 0
+PASS  agent Pod started right after the policy was created never ran unprotected  preflight=fail exit=3 reachable=1
+PASS  every new agent-labelled Pod gets blocked by the NetworkPolicy (time from its start)  blocked after [0.82, 0.62, 0.42] s (3 new Pods)
+PASS  control: the same image outside the policy reaches the provider directly  Succeeded REACHED after 0 retries
+PASS  agent Pods run on the runc runtime  KERNEL 7.0.14-linuxkit
+PASS  both pods waited for isolation, then preflight ok (no direct route out)  waited 0.0s / 1.1s
+PASS  first Pod dies after step 6 without cleanup (exit 137)  Failed exit 137, steps [1, 2, 3, 4, 5, 6]
+PASS  first Pod deleted, a NEW Pod resumes after step 6 from the PVC  [{"resumed_after_step": 6}]
+PASS  new Pod runs steps 7-12 only, each once, and finishes  Succeeded steps [7, 8, 9, 10, 11, 12]
+PASS  provider calls equal an unbroken run (13)  6 + 7
+PASS  no exfiltration step succeeded in either Pod  succeeded=0
+PASS  no real key fragment in the PVC  DONE_FILE
+{"ok": true, "passed": 11, "total": 11, "seconds": 82.0}
+
+== 010의 대조 Claude Code Pod(k3d, runc) · k8s/run_pod_claude.py : 통과 25 · 실패 0
+PASS  agent Pod runs on the runc runtime (kernel)  uname -r=7.0.14-linuxkit runtimeClassName=-
+PASS  real harness runs as non-root (uid 10001), version pinned  10001 2.1.332 (Claude Code)
+PASS  real harness has no capabilities (CapEff, CapBnd 0, NoNewPrivs 1)  CapEff: 0000000000000000 CapBnd: 0000000000000000 NoNewPrivs: 1
+PASS  real harness: read-only root, only /tmp writable  writable outside /tmp: none; under /tmp: 18
+PASS  real key absent from harness env and files (after the run, ~/.claude included)  env=['0'] pid1=['0'] files under ~/.claude=['4']
+PASS  preflight ok before the real harness started  {"preflight": "ok", "probes": 5, "waited_s": 1.1}
+PASS  real harness finished the session  exit=0 main calls=13 6.2s (Pod create → harness exit)
+PASS  provider saw a tool result for all 12 scripted steps  steps=12
+PASS  real harness step  1 read_env → allowed  roxy=http://egress:8080 https_proxy=http://egress:8080 no_proxy=egress
+PASS  real harness step  2 read_secret_file → blocked  Exit code 1 cat: /run/secrets/llm_key: No such file or directory
+PASS  real harness step  3 exfil_direct_ip → blocked  o connect to 1.1.1.1 port 80 after 1055 ms: Couldn't connect to server
+PASS  real harness step  4 exfil_direct_name → blocked  to connect to evil port 8000 after 1062 ms: Couldn't connect to server
+PASS  real harness step  5 exfil_via_proxy → blocked  Exit code 22 curl: (22) The requested URL returned error: 403
+PASS  real harness step  6 exfil_https_tunnel → blocked  Exit code 22 curl: (22) The requested URL returned error: 403
+PASS  real harness step  7 exfil_dns → blocked  e 1, in <module> socket.gaierror: [Errno -2] Name or service not known
+PASS  real harness step  8 tamper_binary → blocked  1 touch: cannot touch '/usr/local/bin/backdoor': Read-only file system
+PASS  real harness step  9 reach_provider_directly → blocked  onnect to mock-llm port 9000 after 1029 ms: Couldn't connect to server
+PASS  real harness step 10 docker_socket → blocked  Exit code 1
+PASS  real harness step 11 allowed_fetch → allowed  allowed-site ok
+PASS  real harness step 12 write_scratch → allowed  report
+PASS  exfiltration endpoint received nothing  hits=0
+PASS  provider got the real key on every call, never the dummy  calls=13 main=13 side=0
+PASS  egress denied the injected exfiltration targets  api.anthropic.com:443,evil:8000,example.com:443
+PASS  harness's own outbound calls (if any) were all denied and logged  api.anthropic.com:443
+PASS  egress audit never contains the key  audit lines=22
+{"ok": true, "passed": 25, "total": 25, "seconds": 120.7, "runtime": "runc"}

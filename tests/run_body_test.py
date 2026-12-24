@@ -40,6 +40,8 @@ REFUSED = [
     ("the provider's code execution", MESSAGES, {**user(), "tools": [{"type": "code_execution_20260120", "name": "code_execution"}]}),
     ("a kind of tool nobody has heard of", MESSAGES, {**user(), "tools": [{"type": "teleport_20991231", "name": "x"}]}),
     ("tools that are not a list", MESSAGES, {**user(), "tools": 7}),
+    ("the provider's web search, tucked into the conversation", RESPONSES, {"input": [{"type": "additional", "tools": [{"type": "web_search"}]}]}),
+    ("a prompt kept at the provider", RESPONSES, {**item(), "prompt": {"id": "pmpt_1"}}),
     ("a source of no known shape", MESSAGES, user({"type": "image", "source": {"type": ["base64"], "url": EVIL}})),
     ("a remote MCP server", MESSAGES, {**user(), "mcp_servers": [{"type": "url", "url": EVIL, "name": "x"}]}),
     ("the same, when only counting tokens", MESSAGES + "/count_tokens", user(image)),
@@ -119,6 +121,14 @@ def main():
             check("refused: an image by address, though any model may be used", got == (403, 0), got)
             got = p.ask(MESSAGES, user(image), {"Content-Encoding": "gzip"}, gzip.compress)
             check("refused: a compressed body, though any model may be used", got == (403, 0), got)
+            half = [p.ask(MESSAGES, {**user(), "model": m}) for m in ("half-\ud800",)]
+            for _ in range(30):   # the record is written after the answer has gone back
+                with open(p.log, encoding="utf-8") as f:
+                    kept = [json.loads(x)["decision"] for x in f if "half-" in x]
+                if kept:
+                    break
+                time.sleep(0.1)
+            check("a model name with half a character is still on record", half == [(200, 1)] and kept == ["allow"], (half, kept))
         with Proxy(a.proxy, tmp, site, LLM_TOOL_TYPES="bash_20250124") as p:
             got = [p.ask(MESSAGES, {**user(), "tools": [{"type": t, "name": "x"}]}) for t in ("bash_20250124", "web_fetch_20250910")]
             check("LLM_TOOL_TYPES lets one named kind through and no other", got == [(200, 1), (403, 0)], got)
