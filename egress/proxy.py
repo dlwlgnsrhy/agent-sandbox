@@ -15,6 +15,8 @@ agent sends out passes here. Two jobs:
 Holding the key back is not enough: its powers are limited too (spec 013). Only LLM_ROUTES
 get the key, only LLM_MODELS may be named, and a key this proxy added is masked if the
 answer carries it back. What cannot be inspected (compressed, unparsable) is refused.
+A provider can also open addresses itself (images by URL, its own web tools, remote MCP), which
+would walk around ALLOW_HOSTS, so a body that asks for that is refused (spec 023).
 
 With CALLERS_FILE one proxy serves several agents, each on a network of its own (spec 017).
 Who is asking is decided by the network the request arrived on, never by what the agent wrote,
@@ -62,6 +64,11 @@ LLM_ROUTES = {r.strip() for r in os.environ.get(
 LLM_MODELS = {m.strip() for m in os.environ.get("LLM_MODELS", "").split(",") if m.strip()}  # must be set; "*" alone: any model
 # spec 022: the header a provider reads its key from depends on the API. Chat Completions and Responses want a bearer token.
 BEARER_ROUTES = {"POST /v1/chat/completions", "POST /v1/responses"}
+# spec 023: tools the agent runs itself. Any other kind may run at the provider, so it has to be named in LLM_TOOL_TYPES.
+OWN_TOOLS = {None, "custom", "function"} | {t.strip() for t in os.environ.get("LLM_TOOL_TYPES", "").split(",") if t.strip()}
+INLINE_SOURCES = {"base64", "text", "content"}
+URL_FIELDS = {"image_url", "file_url", "video_url", "audio_url"}
+PROVIDER_SIDE = ("mcp_servers", "web_search_options", "container")   # top-level fields that make the provider reach out or run code
 UPSTREAM_CA_FILE = os.environ.get("UPSTREAM_CA_FILE", "")   # empty: the system's certificate authorities
 MAX_BODY = int(os.environ.get("MAX_BODY", str(32 * 1024 * 1024)))
 MASK = b"[key removed by egress]"
@@ -190,6 +197,34 @@ def swap_keys(headers, target, key_map):
     return {k: v.replace(PLACEHOLDER + bound, real) for k, v in headers.items()}, [bound]
 
 
+def reaches_out(doc):
+    """What in this request would have the provider open an address or run something for the agent, or None."""
+    for field in PROVIDER_SIDE:
+        if doc.get(field) not in (None, [], ""):
+            return field
+    tools = doc.get("tools") or []
+    for tool in tools if isinstance(tools, list) else [tools]:
+        kind = tool.get("type") if isinstance(tool, dict) else "?"
+        if (kind if kind is None else str(kind)) not in OWN_TOOLS:
+            return f"tool type {str(kind)[:60]}"
+    todo = [v for k, v in doc.items() if k != "tools"]
+    while todo:
+        node = todo.pop()
+        if isinstance(node, list):
+            todo += node
+        elif isinstance(node, dict):
+            source = node.get("source")
+            if isinstance(source, dict) and str(source.get("type")) not in INLINE_SOURCES:
+                return f"source type {str(source.get('type'))[:60]}"
+            for field in URL_FIELDS & node.keys():
+                url = node[field].get("url") if isinstance(node[field], dict) else node[field]
+                if url is not None and not str(url).lower().startswith("data:"):
+                    return f"{field} that is not inline"
+            # what the model handed to the agent's own tool is not opened by the provider
+            todo += [v for k, v in node.items() if not (k == "input" and node.get("type") == "tool_use")]
+    return None
+
+
 def model_of(body, encoding):
     """(the one model this JSON body names, its max_tokens) or raise ValueError(reason). A body two parsers could read differently is refused."""
     if (encoding or "identity").lower() != "identity":
@@ -206,6 +241,9 @@ def model_of(body, encoding):
     model = doc.get("model") if isinstance(doc, dict) else None
     if not isinstance(model, str):
         raise ValueError("no model named")
+    asked = reaches_out(doc)
+    if asked:
+        raise ValueError(f"has the provider reach out: {asked}")
     most = doc.get("max_tokens") or doc.get("max_completion_tokens") or doc.get("max_output_tokens") or 0
     return model, most if isinstance(most, int) and most > 0 else 0
 
@@ -410,8 +448,7 @@ class Handler(BaseHTTPRequestHandler):
             model, most = model_of(body, self.headers.get("Content-Encoding"))
             info["model"] = model[:200]
         except ValueError as e:
-            if models != {"*"}:
-                return self._deny("llm", target, f"model policy: {e}")
+            return self._deny("llm", target, f"body refused: {e}")
         if models != {"*"} and info["model"] not in models:
             return self._deny("llm", target, f"model not allowed: {info['model']}")
         counted = not path.split("?")[0].endswith("/count_tokens")

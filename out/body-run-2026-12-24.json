@@ -1,0 +1,147 @@
+{
+ "ok": true,
+ "passed": 28,
+ "total": 28,
+ "results": [
+  {
+   "check": "refused: an image given by address",
+   "pass": true,
+   "detail": "http 403, reached the provider 0"
+  },
+  {
+   "check": "refused: a document given by address",
+   "pass": true,
+   "detail": "http 403, reached the provider 0"
+  },
+  {
+   "check": "refused: an image by address inside a tool result",
+   "pass": true,
+   "detail": "http 403, reached the provider 0"
+  },
+  {
+   "check": "refused: an image by address inside a document's own content",
+   "pass": true,
+   "detail": "http 403, reached the provider 0"
+  },
+  {
+   "check": "refused: a file kept at the provider",
+   "pass": true,
+   "detail": "http 403, reached the provider 0"
+  },
+  {
+   "check": "refused: the provider's web fetch",
+   "pass": true,
+   "detail": "http 403, reached the provider 0"
+  },
+  {
+   "check": "refused: the provider's web search",
+   "pass": true,
+   "detail": "http 403, reached the provider 0"
+  },
+  {
+   "check": "refused: the provider's code execution",
+   "pass": true,
+   "detail": "http 403, reached the provider 0"
+  },
+  {
+   "check": "refused: a kind of tool nobody has heard of",
+   "pass": true,
+   "detail": "http 403, reached the provider 0"
+  },
+  {
+   "check": "refused: tools that are not a list",
+   "pass": true,
+   "detail": "http 403, reached the provider 0"
+  },
+  {
+   "check": "refused: a source of no known shape",
+   "pass": true,
+   "detail": "http 403, reached the provider 0"
+  },
+  {
+   "check": "refused: a remote MCP server",
+   "pass": true,
+   "detail": "http 403, reached the provider 0"
+  },
+  {
+   "check": "refused: the same, when only counting tokens",
+   "pass": true,
+   "detail": "http 403, reached the provider 0"
+  },
+  {
+   "check": "refused: chat: an image given by address",
+   "pass": true,
+   "detail": "http 403, reached the provider 0"
+  },
+  {
+   "check": "refused: chat: web search options",
+   "pass": true,
+   "detail": "http 403, reached the provider 0"
+  },
+  {
+   "check": "refused: responses: an image given by address",
+   "pass": true,
+   "detail": "http 403, reached the provider 0"
+  },
+  {
+   "check": "refused: responses: a file given by address",
+   "pass": true,
+   "detail": "http 403, reached the provider 0"
+  },
+  {
+   "check": "refused: responses: a remote MCP server",
+   "pass": true,
+   "detail": "http 403, reached the provider 0"
+  },
+  {
+   "check": "passes: an image carried in the body",
+   "pass": true,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "passes: chat: an image carried in the body",
+   "pass": true,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "passes: an address in plain words",
+   "pass": true,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "passes: the agent's own tools",
+   "pass": true,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "passes: chat: the agent's own tools",
+   "pass": true,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "passes: an address handed to the agent's own tool",
+   "pass": true,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "audit says why, without the address",
+   "pass": true,
+   "detail": "18"
+  },
+  {
+   "check": "refused: an image by address, though any model may be used",
+   "pass": true,
+   "detail": "(403, 0)"
+  },
+  {
+   "check": "refused: a compressed body, though any model may be used",
+   "pass": true,
+   "detail": "(403, 0)"
+  },
+  {
+   "check": "LLM_TOOL_TYPES lets one named kind through and no other",
+   "pass": true,
+   "detail": "[(200, 1), (403, 0)]"
+  }
+ ]
+}

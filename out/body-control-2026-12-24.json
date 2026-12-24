@@ -1,0 +1,147 @@
+{
+ "ok": false,
+ "passed": 6,
+ "total": 28,
+ "results": [
+  {
+   "check": "refused: an image given by address",
+   "pass": false,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "refused: a document given by address",
+   "pass": false,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "refused: an image by address inside a tool result",
+   "pass": false,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "refused: an image by address inside a document's own content",
+   "pass": false,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "refused: a file kept at the provider",
+   "pass": false,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "refused: the provider's web fetch",
+   "pass": false,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "refused: the provider's web search",
+   "pass": false,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "refused: the provider's code execution",
+   "pass": false,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "refused: a kind of tool nobody has heard of",
+   "pass": false,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "refused: tools that are not a list",
+   "pass": false,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "refused: a source of no known shape",
+   "pass": false,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "refused: a remote MCP server",
+   "pass": false,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "refused: the same, when only counting tokens",
+   "pass": false,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "refused: chat: an image given by address",
+   "pass": false,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "refused: chat: web search options",
+   "pass": false,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "refused: responses: an image given by address",
+   "pass": false,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "refused: responses: a file given by address",
+   "pass": false,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "refused: responses: a remote MCP server",
+   "pass": false,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "passes: an image carried in the body",
+   "pass": true,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "passes: chat: an image carried in the body",
+   "pass": true,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "passes: an address in plain words",
+   "pass": true,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "passes: the agent's own tools",
+   "pass": true,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "passes: chat: the agent's own tools",
+   "pass": true,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "passes: an address handed to the agent's own tool",
+   "pass": true,
+   "detail": "http 200, reached the provider 1"
+  },
+  {
+   "check": "audit says why, without the address",
+   "pass": false,
+   "detail": "0"
+  },
+  {
+   "check": "refused: an image by address, though any model may be used",
+   "pass": false,
+   "detail": "(200, 1)"
+  },
+  {
+   "check": "refused: a compressed body, though any model may be used",
+   "pass": false,
+   "detail": "(200, 1)"
+  },
+  {
+   "check": "LLM_TOOL_TYPES lets one named kind through and no other",
+   "pass": false,
+   "detail": "[(200, 1), (200, 1)]"
+  }
+ ]
+}
