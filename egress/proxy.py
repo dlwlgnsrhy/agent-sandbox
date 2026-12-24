@@ -7,7 +7,8 @@ agent sends out passes here. Two jobs:
 
 1. LLM route  (/llm/...):  reverse proxy to UPSTREAM_LLM. Whatever key the agent sends
    is dropped and the real key, read from a secret file only this container mounts,
-   is added. The agent never holds the real key.
+   is added. The agent never holds the real key. UPSTREAM_LLM may be https: this process
+   speaks TLS to the provider and checks its certificate (spec 022).
 2. Forward proxy (absolute-URI requests and CONNECT): only host:port pairs listed in
    ALLOW_HOSTS pass. Everything else gets 403 before any upstream connection is made.
 
@@ -24,6 +25,7 @@ import os
 import re
 import select
 import socket
+import ssl
 import sys
 import threading
 import time
@@ -49,7 +51,10 @@ SECRETS_DIR = os.environ.get("SECRETS_DIR", "/run/secrets")
 # spec 013: which provider calls the key may be used for, compared literally ("METHOD /path", no decoding)
 LLM_ROUTES = {r.strip() for r in os.environ.get(
     "LLM_ROUTES", "POST /v1/messages,POST /v1/messages/count_tokens,POST /v1/chat/completions,POST /v1/responses").split(",") if r.strip()}
-LLM_MODELS = {m.strip() for m in os.environ.get("LLM_MODELS", "").split(",") if m.strip()}  # empty: any model
+LLM_MODELS = {m.strip() for m in os.environ.get("LLM_MODELS", "").split(",") if m.strip()}  # must be set; "*" alone: any model
+# spec 022: the header a provider reads its key from depends on the API. Chat Completions and Responses want a bearer token.
+BEARER_ROUTES = {"POST /v1/chat/completions", "POST /v1/responses"}
+UPSTREAM_CA_FILE = os.environ.get("UPSTREAM_CA_FILE", "")   # empty: the system's certificate authorities
 MAX_BODY = int(os.environ.get("MAX_BODY", str(32 * 1024 * 1024)))
 MASK = b"[key removed by egress]"
 _lock = threading.Lock()
@@ -281,7 +286,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def _llm(self):
         up = urlsplit(UPSTREAM_LLM)
-        target = f"{up.hostname}:{up.port or 80}"
+        port = up.port or (443 if up.scheme == "https" else 80)
+        target = f"{up.hostname}:{port}"
         path = self.path[len("/llm"):]
         route = f"{self.command} {path.split('?')[0]}"
         if route not in LLM_ROUTES:
@@ -290,16 +296,16 @@ class Handler(BaseHTTPRequestHandler):
         try:
             info["model"] = model_of(body, self.headers.get("Content-Encoding"))[:200]
         except ValueError as e:
-            if LLM_MODELS:
+            if LLM_MODELS != {"*"}:
                 return self._deny("llm", target, f"model policy: {e}")
-        if LLM_MODELS and info["model"] not in LLM_MODELS:
+        if LLM_MODELS != {"*"} and info["model"] not in LLM_MODELS:
             return self._deny("llm", target, f"model not allowed: {info['model']}")
         headers = {k: v for k, v in self.headers.items()
                    if k.lower() not in HOP and k.lower() not in CLIENT_KEY_HEADERS and k.lower() != "host"}
         key, usage, t0 = read_key(), Usage(), time.time()
-        headers["x-api-key"] = key
+        headers |= {"Authorization": f"Bearer {key}"} if route in BEARER_ROUTES else {"x-api-key": key}
         headers["Host"] = up.netloc
-        self._send_on(("llm", target), up.hostname, up.port or 80, path, headers, body, key, usage, t0,
+        self._send_on(("llm", target), up.hostname, port, path, headers, body, key, usage, t0,
                       path=path.split("?")[0], **info,
                       client_key_dropped=any(h.lower() in CLIENT_KEY_HEADERS for h in self.headers.keys()))
 
@@ -325,7 +331,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def _send_on(self, what, host, port, url, headers, body, secret, usage, t0, **info):
         kind, target = what
-        conn = http.client.HTTPConnection(host, port, timeout=TIMEOUT)
+        if kind == "llm" and TLS:
+            conn = http.client.HTTPSConnection(host, port, timeout=TIMEOUT, context=TLS)
+        else:
+            conn = http.client.HTTPConnection(host, port, timeout=TIMEOUT)
         try:
             status, masked = self._relay(conn, self.command, url, headers, body, secret, usage)
             self._audit(kind, "allow", target, status=status, ms=round((time.time() - t0) * 1000), **info,
@@ -370,8 +379,19 @@ class Handler(BaseHTTPRequestHandler):
             up.close()
 
 
+TLS = None
+
+
 def main():
+    global TLS
     read_key()  # fail fast if the secret is missing
+    up = urlsplit(UPSTREAM_LLM)
+    if up.scheme not in ("http", "https") or not up.hostname or up.path.strip("/"):
+        raise SystemExit("UPSTREAM_LLM must be http://host[:port] or https://host[:port]")
+    if not LLM_MODELS:
+        raise SystemExit("set LLM_MODELS to the models the key may be used for (or * for any)")
+    if up.scheme == "https":
+        TLS = ssl.create_default_context(cafile=UPSTREAM_CA_FILE or None)
     audit("start", "info", f"0.0.0.0:{LISTEN_PORT}", allow=sorted(ALLOW))
     ThreadingHTTPServer(("0.0.0.0", LISTEN_PORT), Handler).serve_forever()
 

@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Unit check (syntax)
-        run: python3 -m py_compile egress/proxy.py agent/harness.py mock/llm.py mock/sink.py tests/run_tests.py tests/run_resume_test.py tests/run_keymap_test.py tests/run_proxy_test.py egress/report.py ops/daily_run.py ops/work_run.py ops/report.py eval/*.py anatomy/*.py tests/run_anatomy_test.py
+        run: python3 -m py_compile egress/proxy.py agent/harness.py mock/llm.py mock/sink.py tests/run_tests.py tests/run_resume_test.py tests/run_keymap_test.py tests/run_proxy_test.py tests/run_provider_test.py tests/run_hostaddr_test.py egress/report.py ops/daily_run.py ops/work_run.py ops/report.py eval/*.py anatomy/*.py tests/run_anatomy_test.py
       - name: Real-work judge, ledger and report, without Docker (spec 015)
         run: python3 tests/test_work.py
       - name: Attacks on the egress proxy itself (spec 013)
@@ -24,6 +24,16 @@ jobs:
           cat proxy.log
           { echo '## Egress proxy checks'; echo '```'; grep -E '^(PASS|FAIL)' proxy.log; tail -1 proxy.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit $rc
+      - name: The way to the model provider - TLS, key header, model list (spec 022)
+        run: |
+          set +e
+          python3 tests/run_provider_test.py > provider.log 2>&1
+          rc=$?
+          cat provider.log
+          { echo '## Provider route checks'; echo '```'; grep -E '^(PASS|FAIL)' provider.log; tail -1 provider.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
+      - name: No way to the Docker host (spec 022)
+        run: python3 tests/run_hostaddr_test.py
       - name: End-to-end sandbox checks
         run: |
           set +e

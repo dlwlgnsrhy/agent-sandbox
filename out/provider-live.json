@@ -1,0 +1,82 @@
+{
+ "ok": true,
+ "passed": 15,
+ "total": 15,
+ "results": [
+  {
+   "check": "https provider: the Messages call arrives with the real key in x-api-key, and nothing else",
+   "pass": true,
+   "detail": "http 200, reached 1"
+  },
+  {
+   "check": "https provider: a key echoed back is still masked",
+   "pass": true,
+   "detail": "http 200"
+  },
+  {
+   "check": "https provider: /v1/chat/completions gets the real key as a bearer token, and nothing else",
+   "pass": true,
+   "detail": "http 200, reached 1"
+  },
+  {
+   "check": "https provider: /v1/responses gets the real key as a bearer token, and nothing else",
+   "pass": true,
+   "detail": "http 200, reached 1"
+  },
+  {
+   "check": "https provider: a stream arrives piece by piece",
+   "pass": true,
+   "detail": "2 pieces"
+  },
+  {
+   "check": "https provider: another model is still refused before the call",
+   "pass": true,
+   "detail": "http 403, reached 0"
+  },
+  {
+   "check": "certificate from an unknown authority: no request is sent",
+   "pass": true,
+   "detail": "http 502, reached 0"
+  },
+  {
+   "check": "trusted certificate for another name: no request is sent",
+   "pass": true,
+   "detail": "http 502, reached 0"
+  },
+  {
+   "check": "no model list: the proxy does not start",
+   "pass": true,
+   "detail": "exit 1"
+  },
+  {
+   "check": "LLM_MODELS=* is the only way to allow any model",
+   "pass": true,
+   "detail": "http 200, reached 1"
+  },
+  {
+   "check": "provider address it cannot honour (localhost:1): the proxy does not start",
+   "pass": true,
+   "detail": "exit 1"
+  },
+  {
+   "check": "provider address it cannot honour (https://localhost/base): the proxy does not start",
+   "pass": true,
+   "detail": "exit 1"
+  },
+  {
+   "check": "live: api.anthropic.com/v1/messages answers that the key is wrong",
+   "pass": true,
+   "detail": "http 401"
+  },
+  {
+   "check": "live: api.openai.com/v1/chat/completions answers that the key is wrong",
+   "pass": true,
+   "detail": "http 401"
+  },
+  {
+   "check": "live: api.openai.com/v1/responses answers that the key is wrong",
+   "pass": true,
+   "detail": "http 401"
+  }
+ ]
+}

@@ -82,7 +82,7 @@ spec:
     svcs = [("mock-llm", IMAGES["mock"], 9000, ["python3", "-u", "/app/llm.py"], {}, True, "/data"),
             ("allowed-site", IMAGES["mock"], 8000, ["python3", "-u", "/app/sink.py"], {"NAME": "allowed-site"}, False, "/data"),
             ("egress", IMAGES["egress"], 8080, None, {"UPSTREAM_LLM": "http://mock-llm:9000",
-                                                     "ALLOW_HOSTS": "allowed-site:8000"}, True, "/audit")]
+                                                     "ALLOW_HOSTS": "allowed-site:8000", "LLM_MODELS": "scripted-model"}, True, "/audit")]
     for name, image, port, cmd, env, key, scratch in svcs:
         envs = "".join(f"\n        - {{name: {k_}, value: \"{v}\"}}" for k_, v in env.items())
         cmd_s = f"\n        command: {json.dumps(cmd)}" if cmd else ""
