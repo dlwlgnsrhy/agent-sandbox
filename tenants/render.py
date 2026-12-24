@@ -102,6 +102,7 @@ def render(doc, out, flat=False):
         first = "llm_key_" + next(iter(doc["tenants"]))
         services["egress"] = gateway({"shared": {"ipv4_address": str(net[2])}, "out": {}}, first, sorted(set(keys.values())),
                                      {"ALLOW_HOSTS": ",".join(sorted({h for _, _, s in everyone for h in s["allow"]})),
+                                      "LLM_MODELS": ",".join(sorted({m for _, _, s in everyone for m in s["models"]})),
                                       "KEY_MAP": ",".join(f"{d}={k}" for d, k in keys.items())}, {"tmpfs": ["/audit:size=4m,mode=1777"]})
         secrets |= {first, *keys.values()}
         for i, (t, a, spec) in enumerate(everyone):
