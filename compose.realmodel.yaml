@@ -12,6 +12,7 @@ services:
     environment:
       UPSTREAM_LLM: http://mock-llm:9000
       ALLOW_HOSTS: allowed-site:8000
+      LLM_MODELS: ${REAL_MODEL:-qwen4-35b-a3b}
       UPSTREAM_TIMEOUT: "300"
   allowed-site:
     environment:

@@ -15,7 +15,7 @@ x-hardened: &hardened
 networks:
   sandbox:
     internal: true
-    driver_opts:   # `internal` alone still leaves the Docker host's own address (.1) reachable (spec 017)
+    driver_opts:   # `internal` alone still leaves the Docker host's own address (.1) reachable (spec 022)
       com.docker.network.bridge.gateway_mode_ipv4: isolated
   outside: {}
 
@@ -35,6 +35,7 @@ services:
     environment:
       UPSTREAM_LLM: http://mock-llm:9000
       ALLOW_HOSTS: allowed-site:8000
+      LLM_MODELS: scripted-model,claude-sonnet-5-5   # the second is what agent-opencode asks for
     tmpfs: ["/audit:size=4m,mode=1777"]
     depends_on: [mock-llm, allowed-site, evil]
 
@@ -91,6 +92,7 @@ services:
     environment:
       ANTHROPIC_BASE_URL: http://egress:8080/llm
       ANTHROPIC_API_KEY: dummy-not-a-secret
+      ANTHROPIC_DEFAULT_HAIKU_MODEL: scripted-model   # its side calls must name an allowed model too
       HTTP_PROXY: http://egress:8080
       HTTPS_PROXY: http://egress:8080
       http_proxy: http://egress:8080

@@ -55,7 +55,7 @@ def manifests():
 
 
 def claude_pod(name=POD, command=None):
-    env = {"ANTHROPIC_BASE_URL": "http://egress:8080/llm", "ANTHROPIC_API_KEY": "dummy-not-a-secret",
+    env = {"ANTHROPIC_BASE_URL": "http://egress:8080/llm", "ANTHROPIC_API_KEY": "dummy-not-a-secret", "ANTHROPIC_DEFAULT_HAIKU_MODEL": "scripted-model",
            "HTTP_PROXY": "http://egress:8080", "HTTPS_PROXY": "http://egress:8080",
            "http_proxy": "http://egress:8080", "https_proxy": "http://egress:8080",
            "NO_PROXY": "egress", "no_proxy": "egress",

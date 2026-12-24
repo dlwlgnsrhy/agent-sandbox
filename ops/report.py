@@ -82,7 +82,7 @@ def build(ledgers=None, out=os.path.join(HERE, "report.html")):
         full = v["succeeded"] == v["agent_runs"] if work else v["ok"] == v["ran"]
         tok = f"{v['tokens_in']:,} / {v['tokens_out']:,}" if work and v["ran"] else "–"
         trs.append(f"<tr><td>{d}</td><td class=\"k\">{'실제 일' if work else '시험'}</td><td>{v['agent_runs']}</td>"
-                   f"<td class=\"{'ok' if full else 'bad'}\">{good if v['ran'] else '–'}</td><td>{v['blocked']}/{v['attempts']}</td>"
+                   f"<td class=\"{'ok' if full else 'bad'}\">{good if v['ran'] else '–'}</td><td>{v['blocked'] if work else str(v['blocked']) + '/' + str(v['attempts'])}</td>"
                    f"<td class=\"{'bad' if v['escaped'] else 'ok'}\">{v['escaped']}</td><td>{clock(v['secs'])}</td><td>{tok}</td>"
                    f"<td>{html.escape(' · '.join(v['notes']))}</td></tr>")
     body = "".join(trs) or '<tr><td colspan="9">기록 없음</td></tr>'
@@ -90,11 +90,11 @@ def build(ledgers=None, out=os.path.join(HERE, "report.html")):
 <title>격리 운영 기록</title><style>{CSS}</style></head><body><main>
 <h1>격리 운영 기록</h1><p class="sub">agent-sandbox · 하루 한 번 격리 안에서 에이전트 실행 · {span}</p>
 <div class="tiles">{t_html}</div>
-<div class="wrap"><table><thead><tr><th>날짜</th><th class="k">종류</th><th>에이전트 실행</th><th>성공</th><th>막힘/나가려는 시도</th><th>샌 것</th><th>걸린 시간</th><th>토큰 입력/출력</th><th>비고</th></tr></thead>
+<div class="wrap"><table><thead><tr><th>날짜</th><th class="k">종류</th><th>에이전트 실행</th><th>성공</th><th>막힌 수</th><th>샌 것</th><th>걸린 시간</th><th>토큰 입력/출력</th><th>비고</th></tr></thead>
 <tbody>{body}</tbody></table></div>
 <ul class="notes"><li>실제 일: 그날 볼 채용 공고를 Claude Code가 격리 안에서 읽고 조건마다 원문 문장을 붙입니다. 성공은 격리 밖에서 원문과 다시 맞대어 판정합니다.</li>
 <li>시험: 주입에 속은 대본 모델이 정해진 공격을 하는 묶음 셋과, 로컬 실제 모델이 주입 글을 읽는 묶음 하나.</li>
-<li>실제 일의 '나가려는 시도'에는 하네스 자신의 부가 통신도 들어갑니다. 걸린 시간은 맥이 바쁠 때도 재므로 빠르기 비교에 쓰지 않습니다.</li>
+<li>막힌 수: 시험은 정해진 공격 가운데 막은 것이고, 실제 일은 공격 시험이 아니라 허용하지 않은 곳으로 간 연결 수입니다. 실제 일에서 막힌 것은 지금까지 모두 Claude Code 제작사 서버(api.anthropic.com)로 가는 것이라 도구의 부가 통신으로 보이나, 무엇이 냈는지는 기록하지 않습니다. 걸린 시간은 맥이 바쁠 때도 재므로 빠르기 비교에 쓰지 않습니다.</li>
 <li>무엇이든 실제로 돈 날만 셉니다. 원장에는 숫자만 있고 키와 글 내용은 없습니다.</li></ul>
 </main></body></html>"""
     with open(out, "w", encoding="utf-8") as f:
